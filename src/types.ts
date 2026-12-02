@@ -1,9 +1,12 @@
-import jamesAvatar from "./assets/images/avatar_james_photo_1782723740133.jpg";
-import ashAvatar from "./assets/images/avatar_ash_photo_1782723670472.jpg";
-import tomAvatar from "./assets/images/avatar_tom_photo_1782723727773.jpg";
-import madisonAvatar from "./assets/images/avatar_madison_photo_1782723690492.jpg";
-import maxAvatar from "./assets/images/avatar_max_photo_1782723701420.jpg";
-import amyAvatar from "./assets/images/avatar_amy_photo_1782723714069.jpg";
+// Members' photos come from the server, which sends small, cacheable copies (about 10-30 KB).
+// These used to be six 1024 px JPEGs (about 5 MB) bundled into the site and downloaded on every first visit.
+const memberPhoto = (username: string) => `/api/users/${username}/avatar`;
+const jamesAvatar = memberPhoto("James");
+const ashAvatar = memberPhoto("Ash");
+const tomAvatar = memberPhoto("Tom");
+const madisonAvatar = memberPhoto("Madison");
+const maxAvatar = memberPhoto("Max");
+const amyAvatar = memberPhoto("Amy");
 
 export interface MovieMetadata {
   title: string;
