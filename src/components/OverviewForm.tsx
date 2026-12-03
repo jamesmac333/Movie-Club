@@ -37,8 +37,20 @@ export default function OverviewForm({ nights, currentUser, onPostOverview, over
   // List of movie nights that have a movie selected, ready for an overview
   const reviewableNights = nights.filter(n => n.movie !== null);
 
-  // When selectedNightId changes, pre-load existing recap data if available
+  // When selectedNightId changes, pre-load existing recap data if available.
+  // The app re-fetches overviews every 7 seconds, which hands us a new array each time,
+  // so only reload when the night or its saved recap actually changes. Otherwise the
+  // refresh would wipe whatever is being typed.
+  const existingForNight = overviews.find(o => o.movieNightId === selectedNightId);
+  const loadKey = `${selectedNightId}|${existingForNight?.id ?? "new"}`;
+  const loadedKeyRef = useRef<string | null>(null);
   useEffect(() => {
+    if (loadedKeyRef.current === loadKey) return;
+    const sameNight = loadedKeyRef.current?.split("|")[0] === selectedNightId;
+    loadedKeyRef.current = loadKey;
+    // A brand-new recap just got saved for this night: keep the form and the "Success" message as they are.
+    // (If the form is still empty, the saved recap simply arrived late, so load it below.)
+    if (sameNight && existingForNight && (headline || content)) return;
     if (!selectedNightId) {
       setHeadline("");
       setContent("");
@@ -47,7 +59,7 @@ export default function OverviewForm({ nights, currentUser, onPostOverview, over
       setSuccess("");
       return;
     }
-    const existing = overviews.find(o => o.movieNightId === selectedNightId);
+    const existing = existingForNight;
     if (existing) {
       setHeadline(existing.title || "");
       setContent(existing.content || "");
@@ -62,7 +74,7 @@ export default function OverviewForm({ nights, currentUser, onPostOverview, over
       setError("");
       setSuccess("");
     }
-  }, [selectedNightId, overviews]);
+  }, [loadKey]);
 
   const compressImage = (file: File, maxWidth = 1280, maxHeight = 1280, quality = 0.82): Promise<string> => {
     return new Promise((resolve, reject) => {
