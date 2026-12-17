@@ -1,5 +1,5 @@
 import React from "react";
-import { Lightbulb, Settings } from "lucide-react";
+import { Settings } from "lucide-react";
 import { MovieNight, Review, User } from "../types.ts";
 import { memberSummary, MemberFilm } from "../clubStats.ts";
 import { Avatar, OverlayPage, Stars } from "./OverlayPage.tsx";
@@ -14,14 +14,12 @@ interface MemberPageProps {
   onClose: () => void;
   onOpenFilm: (nightId: string) => void;
   onOpenSettings: () => void;
-  // Opens the theme suggestion form; left out for admins, who manage themes in Admin
-  onSuggestTheme?: () => void;
 }
 
 const fmt = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
 
 // One member's club history: what they've hosted, how they rate, and how that compares with everyone else
-export default function MemberPage({ member, nights, reviews, isSelf, canGoBack, onClose, onOpenFilm, onOpenSettings, onSuggestTheme }: MemberPageProps) {
+export default function MemberPage({ member, nights, reviews, isSelf, canGoBack, onClose, onOpenFilm, onOpenSettings }: MemberPageProps) {
   const first = member.name.split(" ")[0];
   const s = memberSummary(nights, reviews, member.name);
   const nextHosting = nights
@@ -93,12 +91,6 @@ export default function MemberPage({ member, nights, reviews, isSelf, canGoBack,
             <Settings className="w-4 h-4" />
             Profile and settings
           </button>
-          {onSuggestTheme && (
-            <button type="button" onClick={onSuggestTheme} className="min-h-11 px-4 rounded-xl border border-zinc-700 text-zinc-200 hover:text-amber-500 inline-flex items-center gap-2 cursor-pointer">
-              <Lightbulb className="w-4 h-4" />
-              Suggest a theme
-            </button>
-          )}
         </div>
       )}
 

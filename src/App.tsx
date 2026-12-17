@@ -757,7 +757,6 @@ export default function App() {
               onClose={closePage}
               onOpenFilm={openFilm}
               onOpenSettings={() => setShowProfileSettings(true)}
-              onSuggestTheme={isAdmin ? undefined : () => setSuggestOpen(true)}
             />
           );
         })()}
