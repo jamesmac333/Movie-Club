@@ -100,6 +100,8 @@ export interface Review {
   comment: string;
   createdAt: string;
   isStarred?: boolean;
+  // Emoji to the usernames who left it
+  reactions?: Record<string, string[]>;
 }
 
 export interface NightOverview {

@@ -297,3 +297,25 @@ test("only admins can re-align dates, and it shows the changes before making the
   const again = await (await fetch(`${BASE}/api/admin/nights/realign-dates`, json({}, james))).json();
   assert.deepEqual(again.changes, [], "already on track after re-aligning");
 });
+
+test("members can react to each other's reviews, and only as themselves", async () => {
+  const [james, tom] = [await login("James"), await login("Tom")];
+  const react = (id: string, body: unknown, token?: string) =>
+    fetch(`${BASE}/api/reviews/${id}/reactions`, { ...json(body, token), method: "PUT" });
+  // Both have reviewed the night, so both can see each other's
+  for (const [who, token] of [["James Macintosh", james], ["Tom Sakai", tom]] as const) {
+    assert.equal((await fetch(`${BASE}/api/reviews`, json({ movieNightId: "night-1", user: who, rating: 4, comment: "reaction test" }, token))).status, 200);
+  }
+  const all = await (await fetch(`${BASE}/api/reviews`)).json();
+  const toms = all.find((r: any) => r.movieNightId === "night-1" && r.user === "Tom Sakai");
+
+  assert.equal((await react(toms.id, { emoji: "😂" })).status, 401, "signed out");
+  assert.equal((await react(toms.id, { emoji: "<b>" }, james)).status, 400, "not one of ours");
+  assert.equal((await react(toms.id, { emoji: "😂" }, tom)).status, 403, "own review");
+  assert.equal((await react("nope", { emoji: "😂" }, james)).status, 404);
+
+  const added = await react(toms.id, { emoji: "😂", username: "Max" }, james);
+  assert.equal(added.status, 200);
+  assert.deepEqual((await added.json()).review.reactions, { "😂": ["James"] });
+  assert.deepEqual((await (await react(toms.id, { emoji: "😂" }, james)).json()).review.reactions, {}, "a second tap takes it back");
+});

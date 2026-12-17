@@ -35,6 +35,7 @@ import ThemeWheel from "./components/ThemeWheel.tsx";
 import SpinReminderCard, { SpinPromptSheet } from "./components/SpinReminderCard.tsx";
 import { ThemeSuggestSheet } from "./components/ThemeSuggestSheet.tsx";
 import { Room, useTabRoom } from "./rooms.ts";
+import { toggleReaction } from "./reactions.ts";
 
 export default function App() {
   const [nights, setNights] = useState<MovieNight[]>([]);
@@ -86,6 +87,10 @@ export default function App() {
   // App navigation state: 'landing' | 'calendar' | 'feed' | 'admin'
   const [activeTab, setActiveTab] = useState<string>("landing");
   useTabRoom(({ calendar: "schedule", feed: "memories" } as Record<string, Room>)[currentUser ? activeTab : ""] || "home");
+  // Every tab opens at the top, not wherever the last one was scrolled to
+  useEffect(() => {
+    window.scrollTo({ top: 0 });
+  }, [activeTab]);
   // The night Ash tapped "Write the recap" for on Home, so the Admin tab opens on it
   const [recapNightId, setRecapNightId] = useState("");
   // Set when Ash taps the best-review nudge on Home, so the Admin tab opens scrolled to the picks
@@ -493,6 +498,26 @@ export default function App() {
     await fetchSilentData();
   };
 
+  // API Call: React to a review, or take the reaction back. Shows straight away, then saves.
+  const handleReact = async (id: string, emoji: string) => {
+    if (!currentUser) return;
+    setReviews((prev) => prev.map((r) => (r.id === id ? { ...r, reactions: toggleReaction(r.reactions, emoji, currentUser.username) } : r)));
+    try {
+      const response = await fetch(`/api/reviews/${id}/reactions`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ emoji })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || "Couldn't save your reaction. Try again.");
+      if (data.reviews) setReviews(data.reviews);
+    } catch (err) {
+      // Put it back the way the server has it
+      await fetchSilentData();
+      throw err;
+    }
+  };
+
   // API Call: Star a review (called from FilmPage - Ash Only)
   const handleToggleStarReview = async (id: string) => {
     const response = await fetch(`/api/reviews/${id}/star`, {
@@ -739,6 +764,7 @@ export default function App() {
                 onEditReview={handleEditReview}
                 onDeleteReview={handleDeleteReview}
                 onToggleStarReview={handleToggleStarReview}
+                onReact={handleReact}
                 onDeleteOverview={handleDeleteOverview}
                 onUpdateOverviewImage={handleUpdateOverviewImage}
                 onDeleteOverviewImage={handleDeleteOverviewImage}
@@ -1003,6 +1029,7 @@ export default function App() {
                       currentUser={currentUser}
                       users={members}
                       onOpenFilm={openFilm}
+                      onReact={handleReact}
                     />
                     </div>
                     <div className="min-w-0 lg:col-start-2 lg:row-start-1 lg:row-span-2">

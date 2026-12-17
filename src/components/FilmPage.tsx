@@ -7,6 +7,7 @@ import GatheringPhoto from "./GatheringPhoto.tsx";
 import ClampedText from "./ClampedText.tsx";
 import { filmRatings, hasHappened } from "../clubStats.ts";
 import { compressPhoto } from "../compressPhoto.ts";
+import ReviewReactions from "./ReviewReactions.tsx";
 import ReviewSheet from "./ReviewSheet.tsx";
 import { Avatar, OverlayPage, Stars } from "./OverlayPage.tsx";
 import { FavouriteStamp, dealt, useJustRevealed } from "./Motion.tsx";
@@ -25,6 +26,7 @@ interface FilmPageProps {
   onEditReview: (id: string, rating: number, comment: string) => Promise<void>;
   onDeleteReview: (id: string) => Promise<void>;
   onToggleStarReview: (id: string) => Promise<void>;
+  onReact: (reviewId: string, emoji: string) => Promise<void>;
   onDeleteOverview: (id: string) => Promise<void>;
   onUpdateOverviewImage: (overviewId: string, imageUrl: string) => Promise<void>;
   onDeleteOverviewImage: (overviewId: string) => Promise<void>;
@@ -36,7 +38,7 @@ const fmt = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
 const first = (name: string) => name.split(" ")[0];
 
 // The one place for a club night: the photo, everyone's ratings, Ash's recap and the reviews
-export default function FilmPage({ night, reviews, sealed, overviews, users, currentUser, canGoBack, onClose, onOpenMember, onAddReview, onEditReview, onDeleteReview, onToggleStarReview, onDeleteOverview, onUpdateOverviewImage, onDeleteOverviewImage, themeName }: FilmPageProps) {
+export default function FilmPage({ night, reviews, sealed, overviews, users, currentUser, canGoBack, onClose, onOpenMember, onAddReview, onEditReview, onDeleteReview, onToggleStarReview, onReact, onDeleteOverview, onUpdateOverviewImage, onDeleteOverviewImage, themeName }: FilmPageProps) {
   // "new", or the review being edited
   const [sheet, setSheet] = useState<"new" | Review | null>(null);
   const [busy, setBusy] = useState(false);
@@ -76,6 +78,15 @@ export default function FilmPage({ night, reviews, sealed, overviews, users, cur
     }
   };
 
+  const react = async (reviewId: string, emoji: string) => {
+    setError("");
+    try {
+      await onReact(reviewId, emoji);
+    } catch (err: any) {
+      setError(err?.message || "Couldn't save your reaction. Try again.");
+    }
+  };
+
   const changePhoto = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = "";
@@ -96,10 +107,13 @@ export default function FilmPage({ night, reviews, sealed, overviews, users, cur
       canGoBack={canGoBack}
       onClose={onClose}
       footer={watched && (
+        <>
+        {error && <p role="alert" className="pb-3 text-center text-red-300">{error}</p>}
         <button type="button" onClick={() => setSheet(mine || "new")} className="w-full min-h-12 rounded-2xl bg-[#e3be8a] hover:bg-[#eac796] text-umber font-semibold flex items-center justify-center gap-2 cursor-pointer">
           <PenLine className="w-5 h-5" aria-hidden="true" />
           {mine ? "Edit your review" : "Add your review"}
         </button>
+        </>
       )}
     >
       <div className="flex flex-col gap-6">
@@ -129,8 +143,6 @@ export default function FilmPage({ night, reviews, sealed, overviews, users, cur
             Watch the trailer
           </a>
         )}
-
-        {error && <p role="alert" className="text-red-300">{error}</p>}
 
         {watched && (
           <section aria-labelledby="film-ratings" className="bg-zinc-900 rounded-2xl p-4 sm:p-6 flex flex-col gap-4">
@@ -236,6 +248,7 @@ export default function FilmPage({ night, reviews, sealed, overviews, users, cur
                         </span>
                       )}
                     />
+                    <ReviewReactions review={r} users={users} currentUser={currentUser} onReact={react} />
                   </motion.li>
                 );
               })}

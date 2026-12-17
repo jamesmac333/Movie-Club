@@ -6,6 +6,7 @@ import { filmRatings, watchedFilms } from "../clubStats.ts";
 import ClampedText from "./ClampedText.tsx";
 import GatheringPhoto from "./GatheringPhoto.tsx";
 import { FavouriteStamp } from "./Motion.tsx";
+import ReviewReactions from "./ReviewReactions.tsx";
 import { Avatar, Stars } from "./OverlayPage.tsx";
 
 interface LastTimeCardProps {
@@ -16,14 +17,24 @@ interface LastTimeCardProps {
   currentUser: User;
   users: User[];
   onOpenFilm: (nightId: string) => void;
+  onReact: (reviewId: string, emoji: string) => Promise<void>;
 }
 
 const fmt = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
 const first = (name: string) => name.split(" ")[0];
 
 // The last night on Home: a short preview that opens to show the film, recap, photo and reviews
-export default function LastTimeCard({ nights, reviews, sealedNightIds, overviews, currentUser, users, onOpenFilm }: LastTimeCardProps) {
+export default function LastTimeCard({ nights, reviews, sealedNightIds, overviews, currentUser, users, onOpenFilm, onReact }: LastTimeCardProps) {
   const [open, setOpen] = useState(false);
+  const [error, setError] = useState("");
+  const react = async (reviewId: string, emoji: string) => {
+    setError("");
+    try {
+      await onReact(reviewId, emoji);
+    } catch (err: any) {
+      setError(err?.message || "Couldn't save your reaction. Try again.");
+    }
+  };
   const reduce = useReducedMotion();
   const night = watchedFilms(nights).pop();
   if (!night) return null;
@@ -104,10 +115,13 @@ export default function LastTimeCard({ nights, reviews, sealedNightIds, overview
                         </div>
                         {r.isStarred && <span className="self-start"><FavouriteStamp /></span>}
                         <ClampedText text={r.comment} lines={3} className="leading-relaxed text-zinc-200" />
+                        <ReviewReactions review={r} users={users} currentUser={currentUser} onReact={react} />
                       </li>
                     ))}
                   </ul>
                 )}
+
+                {error && <p role="alert" className="px-1 text-red-300">{error}</p>}
 
                 <button type="button" onClick={() => onOpenFilm(night.id)} className="min-h-12 rounded-2xl border border-zinc-600 hover:border-amber-500 text-zinc-100 font-semibold flex items-center justify-center gap-1 cursor-pointer">
                   Open the film page
