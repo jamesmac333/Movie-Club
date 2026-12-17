@@ -1,5 +1,6 @@
 import React, { useState, useRef } from "react";
 import { MovieNight, Review, NightOverview, User, MOVIE_CLUB_USERS, isAuthenticGatheringPhoto, isBeforeDataLoss, DATA_LOSS_NOTE } from "../types.ts";
+import GatheringPhoto from "./GatheringPhoto.tsx";
 import { Star, MessageSquare, Trash2, Edit3, Plus, Image as ImageIcon, Heart, Calendar, Sparkles, BookOpen, Maximize2, ChevronDown, ChevronUp, Camera, Upload, Loader2, CheckCircle2, AlertCircle, ChevronRight } from "lucide-react";
 import { motion, AnimatePresence, useReducedMotion } from "motion/react";
 import PaletteStrip from "./PaletteStrip.tsx";
@@ -567,14 +568,9 @@ export default function FeedView({
                                     e.stopPropagation();
                                     onOpenRecapModal && onOpenRecapModal(overview, night);
                                   }}
-                                  className={`relative letterbox rounded-2xl overflow-hidden border border-zinc-800 ${onOpenRecapModal ? 'cursor-pointer group hover:border-amber-500/50 transition-all' : ''}`}
+                                  className={`relative rounded-2xl overflow-hidden border border-zinc-800 ${onOpenRecapModal ? 'cursor-pointer group hover:border-amber-500/50 transition-all' : ''}`}
                                 >
-                                  <img
-                                    src={overview.imageUrl}
-                                    alt="Movie Club friends at the gathering"
-                                    className="group-hover:scale-[1.01] transition-transform duration-300"
-                                    referrerPolicy="no-referrer"
-                                  />
+                                  <GatheringPhoto src={overview.imageUrl!} alt="Movie Club friends at the gathering" />
                                   {onOpenRecapModal && (
                                     <div className="absolute top-3 right-3 bg-black/75 backdrop-blur-md text-zinc-100 rounded-full w-9 h-9 flex items-center justify-center" aria-hidden="true">
                                       <Maximize2 className="w-4 h-4" />

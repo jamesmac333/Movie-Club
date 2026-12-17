@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useRef } from "react";
 import { MovieNight, NightOverview, Review, User, isAuthenticGatheringPhoto } from "../types.ts";
+import GatheringPhoto from "./GatheringPhoto.tsx";
 import { motion } from "motion/react";
 import PaletteStrip from "./PaletteStrip.tsx";
 import { BookOpen, Sparkles, X, Calendar, User as UserIcon, Film, Clock, Star, Camera, Quote, Award, Trophy, Upload, Loader2, Trash2 } from "lucide-react";
@@ -198,17 +199,17 @@ export default function RecapAlertModal({
           <X className="w-5 h-5" />
         </button>
 
-        {/* Widescreen gathering photo */}
-        <div className="letterbox">
-          {hasPhoto ? (
-            <img src={overview.imageUrl} alt={`Gathering photo for ${movie?.title || "the night"}`} referrerPolicy="no-referrer" />
-          ) : (
+        {/* Gathering photo, or a widescreen placeholder */}
+        {hasPhoto ? (
+          <GatheringPhoto src={overview.imageUrl!} alt={`Gathering photo for ${movie?.title || "the night"}`} />
+        ) : (
+          <div className="letterbox">
             <div className="letterbox-frame bg-slate flex flex-col items-center justify-center gap-2 text-zinc-200 text-sm px-6 text-center">
               <Camera className="w-6 h-6" />
               {canManagePhotos ? "Add the gathering photo" : "No gathering photo yet"}
             </div>
-          )}
-        </div>
+          </div>
+        )}
         {canManagePhotos && (
           <div className="flex flex-wrap gap-2 px-5 pt-3">
             <button

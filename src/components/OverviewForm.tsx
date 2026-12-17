@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from "react";
 import { MovieNight, User, NightOverview, isAuthenticGatheringPhoto } from "../types.ts";
+import GatheringPhoto from "./GatheringPhoto.tsx";
 import { BookOpen, Camera, Upload, AlertCircle, CheckCircle, Image as ImageIcon, Sparkles, RefreshCw, Trash2, Edit } from "lucide-react";
 import { motion } from "motion/react";
 
@@ -320,7 +321,7 @@ export default function OverviewForm({ nights, currentUser, onPostOverview, over
           {imageBlob ? (
             // Uploaded preview with clear Replace Photo and Remove options
             <div className="relative border border-zinc-800 rounded-2xl overflow-hidden bg-zinc-900 group">
-              <img src={imageBlob} alt="Preview" className="w-full max-h-72 object-cover" />
+              <GatheringPhoto src={imageBlob} alt="Preview" />
               <div className="p-4 bg-zinc-950 border-t border-zinc-900 flex items-center justify-between gap-3 flex-wrap">
                 <div className="flex items-center gap-2 text-sm text-zinc-300">
                   <Camera className="w-4 h-4 text-amber-400" />

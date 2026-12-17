@@ -1,5 +1,6 @@
 import React, { useState, useRef } from "react";
 import { MovieNight, Review, NightOverview, User, isAuthenticGatheringPhoto, isBeforeDataLoss } from "../types.ts";
+import GatheringPhoto from "./GatheringPhoto.tsx";
 import { Calendar, Star, MessageSquare, Image as ImageIcon, Film, Heart, BookOpen, Maximize2, Camera, Upload, Trash2, Loader2, ChevronRight } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import PaletteStrip from "./PaletteStrip.tsx";
@@ -271,14 +272,9 @@ export default function PriorSessionRecap({
                 <div className="space-y-2">
                   <div 
                     onClick={() => onOpenRecapModal && onOpenRecapModal(overview, priorNight)}
-                    className={`relative letterbox rounded-2xl overflow-hidden border border-zinc-800 ${onOpenRecapModal ? 'cursor-pointer group hover:border-amber-500/50 transition-all' : ''}`}
+                    className={`relative rounded-2xl overflow-hidden border border-zinc-800 ${onOpenRecapModal ? 'cursor-pointer group hover:border-amber-500/50 transition-all' : ''}`}
                   >
-                    <img
-                      src={overview.imageUrl}
-                      alt="Movie Club friends at the gathering"
-                      className="group-hover:scale-[1.01] transition-transform duration-300"
-                      referrerPolicy="no-referrer"
-                    />
+                    <GatheringPhoto src={overview.imageUrl!} alt="Movie Club friends at the gathering" />
                     {onOpenRecapModal && (
                       <div className="absolute top-3 right-3 bg-black/75 backdrop-blur-md text-zinc-100 rounded-full w-9 h-9 flex items-center justify-center" aria-hidden="true">
                         <Maximize2 className="w-4 h-4" />
