@@ -7,7 +7,7 @@ import ClampedText from "./ClampedText.tsx";
 import GatheringPhoto from "./GatheringPhoto.tsx";
 import { FavouriteStamp } from "./Motion.tsx";
 import ReviewReactions from "./ReviewReactions.tsx";
-import { Avatar, Stars } from "./OverlayPage.tsx";
+import { Avatar, Stars } from "./Avatar.tsx";
 
 interface LastTimeCardProps {
   nights: MovieNight[];

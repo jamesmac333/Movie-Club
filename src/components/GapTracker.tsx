@@ -1,7 +1,7 @@
 import React from "react";
 import { MovieNight, Review, User, DATA_LOSS_DATE } from "../types.ts";
 import { gapFillProgress } from "../clubStats.ts";
-import { Avatar } from "./OverlayPage.tsx";
+import { Avatar } from "./Avatar.tsx";
 
 interface GapTrackerProps {
   nights: MovieNight[];

@@ -6,9 +6,11 @@ import GatheringPhoto from "./GatheringPhoto.tsx";
 import ClampedText from "./ClampedText.tsx";
 import { filmRatings, hasHappened } from "../clubStats.ts";
 import { compressPhoto } from "../compressPhoto.ts";
+import { draftIdFor, readDraft } from "../reviewDrafts.ts";
 import ReviewReactions from "./ReviewReactions.tsx";
-import ReviewSheet from "./ReviewSheet.tsx";
-import { Avatar, OverlayPage, Stars } from "./OverlayPage.tsx";
+import ConfirmButton from "./ConfirmButton.tsx";
+import { SheetFooter } from "./Sheet.tsx";
+import { Avatar, Stars } from "./Avatar.tsx";
 import { FavouriteStamp, dealt, useJustRevealed } from "./Motion.tsx";
 
 interface FilmPageProps {
@@ -19,11 +21,11 @@ interface FilmPageProps {
   overviews: NightOverview[];
   users: User[];
   currentUser: User;
-  canGoBack: boolean;
-  onClose: () => void;
+  // Showing now, rather than waiting behind another page in the same card
+  active: boolean;
   onOpenMember: (name: string) => void;
-  onAddReview: (movieNightId: string, user: string, rating: number, comment: string) => Promise<void>;
-  onEditReview: (id: string, rating: number, comment: string) => Promise<void>;
+  // Opens the review form in this card: your own, or with an id, the one an admin is changing
+  onWriteReview: (reviewId?: string) => void;
   onDeleteReview: (id: string) => Promise<void>;
   onToggleStarReview: (id: string) => Promise<void>;
   onReact: (reviewId: string, emoji: string) => Promise<void>;
@@ -38,9 +40,7 @@ const fmt = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
 const first = (name: string) => name.split(" ")[0];
 
 // The one place for a club night: the photo, everyone's ratings, Ash's recap and the reviews
-export default function FilmPage({ night, reviews, sealed, overviews, users, currentUser, canGoBack, onClose, onOpenMember, onAddReview, onEditReview, onDeleteReview, onToggleStarReview, onReact, onDeleteOverview, onUpdateOverviewImage, onDeleteOverviewImage, themeName }: FilmPageProps) {
-  // "new", or the review being edited
-  const [sheet, setSheet] = useState<"new" | Review | null>(null);
+export default function FilmPage({ night, reviews, sealed, overviews, users, currentUser, active, onOpenMember, onWriteReview, onDeleteReview, onToggleStarReview, onReact, onDeleteOverview, onUpdateOverviewImage, onDeleteOverviewImage, themeName }: FilmPageProps) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const fileInput = useRef<HTMLInputElement>(null);
@@ -101,21 +101,16 @@ export default function FilmPage({ night, reviews, sealed, overviews, users, cur
   const icon = "w-11 h-11 rounded-xl text-zinc-400 hover:text-zinc-100 flex items-center justify-center cursor-pointer disabled:opacity-50";
 
   return (
-    <OverlayPage
-      label={movie.title}
-      room="film"
-      canGoBack={canGoBack}
-      onClose={onClose}
-      footer={watched && (
-        <>
-        {error && <p role="alert" className="pb-3 text-center text-red-300">{error}</p>}
-        <button type="button" onClick={() => setSheet(mine || "new")} className="w-full min-h-12 rounded-2xl bg-[#e3be8a] hover:bg-[#eac796] text-umber font-semibold flex items-center justify-center gap-2 cursor-pointer">
-          <PenLine className="w-5 h-5" aria-hidden="true" />
-          {mine ? "Edit your review" : "Add your review"}
-        </button>
-        </>
+    <>
+      {active && watched && (
+        <SheetFooter>
+          {error && <p role="alert" className="pb-3 text-center text-red-300">{error}</p>}
+          <button type="button" onClick={() => onWriteReview(mine?.id)} className="w-full max-w-3xl mx-auto min-h-12 rounded-2xl bg-[#e3be8a] hover:bg-[#eac796] text-umber font-semibold flex items-center justify-center gap-2 cursor-pointer">
+            <PenLine className="w-5 h-5" aria-hidden="true" />
+            {readDraft(draftIdFor(currentUser.username, night.id)) ? "Finish your review" : mine ? "Edit your review" : "Add your review"}
+          </button>
+        </SheetFooter>
       )}
-    >
       <div className="flex flex-col gap-6">
         {hasPhoto && (
           <div className="-mx-4 sm:mx-0 sm:rounded-2xl overflow-hidden">
@@ -192,13 +187,13 @@ export default function FilmPage({ night, reviews, sealed, overviews, users, cur
                   {hasPhoto ? "Change photo" : "Add photo"}
                 </button>
                 {hasPhoto && (
-                  <button type="button" disabled={busy} onClick={() => confirm("Remove the photo from this night?") && run(() => onDeleteOverviewImage(overview.id), "Couldn't remove the photo.")} className={quiet}>
+                  <ConfirmButton label="Remove photo" confirm="Remove it?" disabled={busy} onConfirm={() => run(() => onDeleteOverviewImage(overview.id), "Couldn't remove the photo.")} className={quiet}>
                     Remove photo
-                  </button>
+                  </ConfirmButton>
                 )}
-                <button type="button" disabled={busy} onClick={() => confirm("Delete this recap? This can't be undone.") && run(() => onDeleteOverview(overview.id), "Couldn't delete the recap.")} className={quiet}>
+                <ConfirmButton label="Delete recap" confirm="Delete it for good?" disabled={busy} onConfirm={() => run(() => onDeleteOverview(overview.id), "Couldn't delete the recap.")} className={quiet}>
                   Delete recap
-                </button>
+                </ConfirmButton>
                 <input type="file" ref={fileInput} onChange={changePhoto} accept="image/*" className="hidden" />
               </div>
             )}
@@ -237,12 +232,12 @@ export default function FilmPage({ night, reviews, sealed, overviews, users, cur
                           )}
                           {canEdit && (
                             <>
-                              <button type="button" onClick={() => setSheet(r)} aria-label={`Edit ${first(r.user)}'s review`} className={icon}>
+                              <button type="button" onClick={() => onWriteReview(r.id)} aria-label={`Edit ${first(r.user)}'s review`} className={icon}>
                                 <PenLine className="w-4 h-4" aria-hidden="true" />
                               </button>
-                              <button type="button" disabled={busy} aria-label={`Delete ${first(r.user)}'s review`} onClick={() => confirm(`Delete ${r.user === currentUser.name ? "your" : `${first(r.user)}'s`} review? This can't be undone.`) && run(() => onDeleteReview(r.id), "Couldn't delete the review.")} className={icon}>
+                              <ConfirmButton label={`Delete ${first(r.user)}'s review`} confirm="Delete?" disabled={busy} onConfirm={() => run(() => onDeleteReview(r.id), "Couldn't delete the review.")} className={icon}>
                                 <Trash2 className="w-4 h-4" aria-hidden="true" />
-                              </button>
+                              </ConfirmButton>
                             </>
                           )}
                         </span>
@@ -256,22 +251,6 @@ export default function FilmPage({ night, reviews, sealed, overviews, users, cur
           </section>
         )}
       </div>
-
-      <AnimatePresence>
-          {sheet && (
-            <ReviewSheet
-              night={night}
-              commentOptional={isBeforeDataLoss(night.date)}
-              editing={sheet !== "new"}
-              draftId={sheet === "new" ? night.id : sheet.id}
-              heading={sheet !== "new" && sheet.user !== currentUser.name ? `${first(sheet.user)}'s review of ${movie.title}` : undefined}
-              initialRating={sheet === "new" ? 0 : sheet.rating}
-              initialComment={sheet === "new" ? "" : sheet.comment}
-              onClose={() => setSheet(null)}
-              onSubmit={(rating, comment) => (sheet === "new" ? onAddReview(night.id, currentUser.name, rating, comment) : onEditReview(sheet.id, rating, comment))}
-            />
-          )}
-      </AnimatePresence>
-    </OverlayPage>
+    </>
   );
 }

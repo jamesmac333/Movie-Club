@@ -1,17 +1,22 @@
-import React, { createContext, useContext, useEffect, useId, useRef, useState } from "react";
+import React, { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { animate, motion, useMotionValue, useReducedMotion, useTransform } from "motion/react";
 import { ChevronLeft, X } from "lucide-react";
-import type { Room } from "../rooms.ts";
+import { anySheetOpen, useRegisterSheet } from "../openSheets.ts";
 
 // The club's one pop-up: a card that slides up over the page, dims what's behind it, and can be
 // swiped back down. It also closes on the dimmed page, the close button or Escape.
 // Put it inside <AnimatePresence> so it can slide away.
+//
+// Two rules. It takes the colours of the section you're in, so don't give it its own. And never open
+// one from inside another: show the next thing in the same card, with onBack, as ClubPages.tsx does.
 
-// A sheet opened from another sheet keeps that sheet's colours
-const SheetRoom = createContext<Room | undefined>(undefined);
-// Open sheets, newest last, so Escape only closes the top one and the page unlocks after the last
-const openSheets: string[] = [];
+// Where a page inside the card puts its always-in-reach button
+const FooterSlot = createContext<HTMLElement | null>(null);
+export function SheetFooter({ children }: { children: React.ReactNode }) {
+  const slot = useContext(FooterSlot);
+  return slot ? createPortal(children, slot) : null;
+}
 
 // The part of the screen the on-screen keyboard leaves free. iPhones shrink only this, not the page.
 function useVisibleArea() {
@@ -40,26 +45,30 @@ interface SheetProps {
   label?: string;
   onClose: () => void;
   children: React.ReactNode;
-  // Always in reach at the bottom, under the scrolling part
-  footer?: React.ReactNode;
-  // Opened from another sheet, so the button says Back
-  back?: boolean;
+  // Goes to the previous page inside this card
+  onBack?: () => void;
+  // Changes when the card shows a different page, so each one keeps its own scroll position.
+  // Depth is how many pages in it is.
+  page?: string;
+  depth?: number;
   // Fills most of the screen however short its content is
   tall?: boolean;
   wide?: boolean;
-  // Colours from another section of the site
-  room?: Room;
   // No side padding, for sheets that start with a photo
   flush?: boolean;
 }
 
-export default function Sheet({ labelledBy, label, onClose, children, footer, back, tall, wide, room, flush }: SheetProps) {
-  const id = useId();
-  const inherited = useContext(SheetRoom);
-  const colours = room || inherited;
+export default function Sheet({ labelledBy, label, onClose, onBack, page = "", depth = 0, children, tall, wide, flush }: SheetProps) {
+  const isTop = useRegisterSheet();
+  const [footer, setFooter] = useState<HTMLElement | null>(null);
+  const scroller = useRef<HTMLDivElement>(null);
+  const scrolled = useRef<Record<string, number>>({});
+  const lastDepth = useRef(depth);
   const panel = useRef<HTMLDivElement>(null);
   const close = useRef(onClose);
   close.current = onClose;
+  const back = useRef(onBack);
+  back.current = onBack;
   const area = useVisibleArea();
   const reduce = useReducedMotion();
   const away = window.innerHeight;
@@ -70,23 +79,28 @@ export default function Sheet({ labelledBy, label, onClose, children, footer, ba
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null;
     if (!panel.current?.contains(before)) panel.current?.focus({ preventScroll: true });
-    openSheets.push(id);
     document.documentElement.style.overflow = "hidden";
     document.body.style.overflow = "hidden";
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && openSheets[openSheets.length - 1] === id) close.current();
+      if (e.key === "Escape" && isTop()) (back.current || close.current)();
     };
     window.addEventListener("keydown", onKey);
     return () => {
       window.removeEventListener("keydown", onKey);
-      openSheets.splice(openSheets.indexOf(id), 1);
-      if (!openSheets.length) {
+      if (!anySheetOpen()) {
         document.documentElement.style.overflow = "";
         document.body.style.overflow = "";
       }
       before?.focus?.({ preventScroll: true });
     };
-  }, [id]);
+  }, []);
+
+  // Going back returns to where you were; a new page starts at the top
+  useLayoutEffect(() => {
+    if (depth > lastDepth.current) scrolled.current[page] = 0;
+    lastDepth.current = depth;
+    if (scroller.current) scroller.current.scrollTop = scrolled.current[page] || 0;
+  }, [page, depth]);
 
   // Swipe down to close. A swipe that starts in something already scrolled scrolls that instead,
   // so in a long sheet you scroll back to the top first, or pull on the handle.
@@ -156,8 +170,8 @@ export default function Sheet({ labelledBy, label, onClose, children, footer, ba
   const height = Math.round(area.height * (tall ? 0.92 : 0.88));
 
   return createPortal(
-    <SheetRoom.Provider value={colours}>
-      <div data-room={colours} className="fixed inset-x-0 z-50 flex items-end sm:items-center justify-center text-zinc-100" style={{ top: area.top, height: area.height }}>
+    <FooterSlot.Provider value={footer}>
+      <div className="fixed inset-x-0 z-50 flex items-end sm:items-center justify-center text-zinc-100" style={{ top: area.top, height: area.height }}>
         <motion.div aria-hidden="true" onClick={onClose} style={{ opacity: dim }} className="absolute inset-x-0 -inset-y-96 bg-black/65" />
         <motion.div
           ref={panel}
@@ -175,22 +189,27 @@ export default function Sheet({ labelledBy, label, onClose, children, footer, ba
         >
           <div className="relative shrink-0 h-12 touch-none">
             <span aria-hidden="true" className="sm:hidden absolute top-2.5 left-1/2 -translate-x-1/2 w-10 h-[5px] rounded-full bg-zinc-600" />
-            {back ? (
-              <button type="button" onClick={onClose} className="absolute left-2 top-1.5 min-h-11 pl-1 pr-3 rounded-xl text-zinc-200 hover:text-zinc-50 inline-flex items-center gap-1 cursor-pointer">
+            {onBack && (
+              <button type="button" onClick={onBack} className="absolute left-2 top-1.5 min-h-11 pl-1 pr-3 rounded-xl text-zinc-200 hover:text-zinc-50 inline-flex items-center gap-1 cursor-pointer">
                 <ChevronLeft className="w-5 h-5" aria-hidden="true" />
                 Back
               </button>
-            ) : (
-              <button type="button" onClick={onClose} aria-label="Close" className="absolute right-2 top-1.5 w-11 h-11 rounded-full text-zinc-300 hover:text-zinc-50 hover:bg-zinc-800 flex items-center justify-center cursor-pointer">
-                <X className="w-5 h-5" aria-hidden="true" />
-              </button>
             )}
+            <button type="button" onClick={onClose} aria-label="Close" className="absolute right-2 top-1.5 w-11 h-11 rounded-full text-zinc-300 hover:text-zinc-50 hover:bg-zinc-800 flex items-center justify-center cursor-pointer">
+              <X className="w-5 h-5" aria-hidden="true" />
+            </button>
           </div>
-          <div className={`min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain ${flush ? "" : "px-5"} ${footer ? "pb-6" : "pb-[max(1.5rem,env(safe-area-inset-bottom))]"}`}>{children}</div>
-          {footer && <div className="shrink-0 border-t border-zinc-800 bg-ink-deep px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">{footer}</div>}
+          <div
+            ref={scroller}
+            onScroll={(e) => (scrolled.current[page] = e.currentTarget.scrollTop)}
+            className={`min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain pb-[max(1.5rem,env(safe-area-inset-bottom))] ${flush ? "" : "px-5"}`}
+          >
+            {children}
+          </div>
+          <div ref={setFooter} className="empty:hidden shrink-0 border-t border-zinc-800 bg-ink-deep px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]" />
         </motion.div>
       </div>
-    </SheetRoom.Provider>,
+    </FooterSlot.Provider>,
     document.body
   );
 }

@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { ChevronRight, Image as ImageIcon } from "lucide-react";
 import { DATA_LOSS_NOTE, MovieNight, NightOverview, Review, User, isAuthenticGatheringPhoto, isBeforeDataLoss } from "../types.ts";
+import { draftIdFor, readDraft } from "../reviewDrafts.ts";
 import { filmRatings, hasHappened } from "../clubStats.ts";
 
 interface MemoriesListProps {
@@ -88,7 +89,7 @@ export default function MemoriesList({ nights, reviews, sealedNightIds, overview
                       {club !== null && <span>Club <span className="font-semibold text-zinc-100">{club.toFixed(1)}★</span></span>}
                     </span>
                   ) : (
-                    <span className="paper self-start mt-0.5 rounded-lg px-2.5 py-0.5 text-sm font-semibold">Add your review</span>
+                    <span className="paper self-start mt-0.5 rounded-lg px-2.5 py-0.5 text-sm font-semibold">{readDraft(draftIdFor(currentUser.username, night.id)) ? "Finish your review" : "Add your review"}</span>
                   )}
                 </span>
                 {hasPhoto && (

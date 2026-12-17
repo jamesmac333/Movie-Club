@@ -1,8 +1,8 @@
 import { useLayoutEffect } from "react";
 
 // Each section of the site has its own colours, set in index.css under [data-room].
-// The tab you're on colours the page; a sheet can carry its own colours without changing the page behind it.
-export type Room = "home" | "schedule" | "memories" | "you" | "film";
+// The tab you're on colours the page and any card that slides up over it.
+export type Room = "home" | "schedule" | "memories" | "you";
 
 export function useTabRoom(room: Room) {
   useLayoutEffect(() => {

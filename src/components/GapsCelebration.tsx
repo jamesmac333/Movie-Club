@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { motion } from "motion/react";
 import { CLUB_PALETTE } from "../palette.ts";
 import GapBadge from "./GapBadge.tsx";
+import { useRegisterSheet } from "../openSheets.ts";
 
 interface Spark {
   x: number;
@@ -82,6 +83,7 @@ function useFireworks(canvasRef: React.RefObject<HTMLCanvasElement | null>) {
 
 // Shown once, when a member finishes rating and reviewing every night lost in the data loss
 export default function GapsCelebration({ firstName, filmCount, onClose }: { firstName: string; filmCount: number; onClose: () => void }) {
+  useRegisterSheet();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   useFireworks(canvasRef);
 

@@ -4,7 +4,7 @@ import { Award, ChevronRight, Loader2, Star } from "lucide-react";
 import Sheet from "./Sheet.tsx";
 import { MovieNight, Review, User } from "../types.ts";
 import { bestReviewStatus } from "../clubStats.ts";
-import { Avatar } from "./OverlayPage.tsx";
+import { Avatar } from "./Avatar.tsx";
 import { FavouriteStamp, StarRow } from "./Motion.tsx";
 
 type Status = ReturnType<typeof bestReviewStatus<MovieNight, Review>>[number];

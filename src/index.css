@@ -238,7 +238,7 @@ body {
   --color-amber-400: #f3bd9c;
   --color-amber-500: #f0b48f;
 }
-/* Member pages: green */
+/* You: green */
 [data-room="you"] {
   --color-zinc-950: #141a11;
   --color-ink: #141a11;
@@ -253,28 +253,9 @@ body {
   --color-zinc-600: #819576;
   --color-zinc-500: #b4b79f;
   --color-zinc-400: #d0d1ba;
-  --color-amber-300: #d6e0bb;
-  --color-amber-400: #cedaaf;
-  --color-amber-500: #c5d3a3;
-}
-/* Film pages: deep blue */
-[data-room="film"] {
-  --color-zinc-950: #0c1823;
-  --color-ink: #0c1823;
-  --color-ink-deep: #08121b;
-  --color-zinc-900: #1f3c52;
-  --color-panel: #1f3c52;
-  --color-zinc-850: #26475f;
-  --color-zinc-800: #365a74;
-  --color-line: #365a74;
-  --color-zinc-750: #416986;
-  --color-zinc-700: #527d9c;
-  --color-zinc-600: #6793b3;
-  --color-zinc-500: #a9bac6;
-  --color-zinc-400: #c8d2d8;
-  --color-amber-300: #b5dbf5;
-  --color-amber-400: #a8d4f3;
-  --color-amber-500: #9acdf0;
+  --color-amber-300: #cce69c;
+  --color-amber-400: #c0de8a;
+  --color-amber-500: #b5d67a;
 }
 
 /* Cream paper, for Ash's recaps and anything waiting on you. The text colours flip to dark

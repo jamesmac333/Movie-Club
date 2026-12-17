@@ -1,9 +1,13 @@
-// Keeps a half-written review on the phone, so closing the sheet by accident (or a stray swipe)
-// doesn't lose it. Cleared once the review is posted.
+// Saves a review on the phone as it's being written, on every tap and keystroke, so it's still there
+// after closing the card, the app or the browser. Cleared once the review is posted.
+// Kept per member, in case two people share a phone.
 export interface ReviewDraft {
   rating: number;
   comment: string;
 }
+
+// Your own review of a night has one draft, wherever you open it from
+export const draftIdFor = (username: string, nightId: string) => `${username.toLowerCase()}_${nightId}`;
 
 const key = (id: string) => `movie_club_review_draft_${id}`;
 

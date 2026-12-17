@@ -192,7 +192,7 @@ export default function UserProfileModal({ currentUser, onClose, users = MOVIE_C
   };
 
   return (
-    <Sheet labelledBy="profile-title" room="you" onClose={onClose}>
+    <Sheet labelledBy="profile-title" onClose={onClose}>
       <div className="flex flex-col gap-5">
         <div>
           <h2 id="profile-title" className="font-serif text-2xl text-zinc-50">Profile and settings</h2>

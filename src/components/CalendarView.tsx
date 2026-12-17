@@ -32,7 +32,7 @@ interface CalendarViewProps {
   onForceStatus?: (id: string, newStatus: 'scheduled' | 'watched' | 'skipped') => Promise<void>;
   users?: User[];
   overviews?: NightOverview[];
-  onOpenRecapModal?: (overview: NightOverview, night: MovieNight) => void;
+  onOpenFilm?: (nightId: string) => void;
   futureOnly?: boolean;
   limit?: number;
   onViewFullSchedule?: () => void;
@@ -49,7 +49,7 @@ export default function CalendarView({
   onForceStatus, 
   users = MOVIE_CLUB_USERS,
   overviews = [],
-  onOpenRecapModal,
+  onOpenFilm,
   futureOnly = false,
   limit,
   onViewFullSchedule,
@@ -424,28 +424,9 @@ export default function CalendarView({
             {/* Action buttons: Completed night overview popup OR Future reschedule/admin controls */}
             <div className="flex items-center gap-2 mt-2 flex-wrap md:justify-end">
               {/* For Completed / Watched Nights: Link to Night Overview pop-up window */}
-              {isWatched && onOpenRecapModal && (
+              {isWatched && hasMovie && onOpenFilm && (
                 <button
-                  onClick={() => {
-                    const matchingOverview: NightOverview = overviews.find(
-                      (o) => o.movieNightId === night.id
-                    ) || {
-                      id: `overview-${night.id}`,
-                      movieNightId: night.id,
-                      title: night.movie
-                        ? `${night.movie.title} — Session Recap`
-                        : "Recap",
-                      content: `Official session chronicle for the movie night of ${formatNZTDate(
-                        night.date
-                      )}. Hosted by ${night.selector} screening "${
-                        night.movie?.title || "the chosen movie"
-                      }". Member reviews and ratings have been preserved in the club ledger.`,
-                      imageUrl: night.movie?.posterUrl || "",
-                      author: "Ash Macintosh",
-                      createdAt: night.date
-                    };
-                    onOpenRecapModal(matchingOverview, night);
-                  }}
+                  onClick={() => onOpenFilm(night.id)}
                   className="min-h-11 text-sm bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 hover:text-amber-300 border border-amber-500/30 hover:border-amber-500/50 transition-all rounded-xl px-3 flex items-center gap-1.5 font-semibold cursor-pointer"
                 >
                   <BookOpen className="w-4 h-4 text-amber-400" />
