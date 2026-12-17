@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { filmRatings, memberSummary, gapFillProgress, recapDueNight, bestReviewStatus, showingNow, hasHappened } from "../src/clubStats.ts";
+import { filmRatings, memberSummary, gapFillProgress, recapDueNight, bestReviewStatus, showingNow, hasHappened, nextClubNight } from "../src/clubStats.ts";
 import { isBeforeDataLoss } from "../src/dataLoss.ts";
 
 const film = (title: string) => ({ title });
@@ -126,4 +126,17 @@ test("a picked film joins Memories only once its night has started", () => {
   assert.equal(hasHappened(nights[3], start - 1), false);
   assert.equal(hasHappened(nights[3], start), true);
   assert.equal(hasHappened({ ...nights[3], movie: null }, start), false);
+});
+
+test("the next club night is the soonest still to come, and stays next while it's on", () => {
+  const at = (iso: string) => new Date(iso).getTime();
+  const upcoming = [
+    { id: "y", date: "2026-12-04T06:00:00Z", selector: "Tom Sakai", status: "scheduled", movie: null },
+    { id: "x", date: "2026-11-20T06:00:00Z", selector: "Amy Walsh", status: "scheduled", movie: null },
+    { id: "s", date: "2026-11-13T06:00:00Z", selector: "Max Smith", status: "skipped", movie: null },
+  ];
+  assert.equal(nextClubNight(upcoming, at("2026-11-10T06:00:00Z"))?.id, "x", "skipped nights don't count");
+  assert.equal(nextClubNight(upcoming, at("2026-11-20T09:00:00Z"))?.id, "x");
+  assert.equal(nextClubNight(upcoming, at("2026-11-20T11:00:00Z"))?.id, "y");
+  assert.equal(nextClubNight(upcoming, at("2027-01-01T00:00:00Z")), undefined);
 });

@@ -143,3 +143,14 @@ export function bestReviewStatus<N extends NightLike, R extends ReviewLike & { c
     })
     .reverse();
 }
+
+// The night everyone's waiting for: the one showing right now, or the soonest one still to come.
+// A night stays "next" for four hours after it starts.
+export function nextClubNight<N extends NightLike>(nights: N[], now = Date.now()): N | undefined {
+  return (
+    showingNow(nights, now) ||
+    nights
+      .filter((n) => n.status === "scheduled" && new Date(n.date).getTime() > now - 4 * 3600000)
+      .sort(byDate)[0]
+  );
+}
