@@ -319,3 +319,74 @@ test("members can react to each other's reviews, and only as themselves", async 
   assert.deepEqual((await added.json()).review.reactions, { "😂": ["James"] });
   assert.deepEqual((await (await react(toms.id, { emoji: "😂" }, james)).json()).review.reactions, {}, "a second tap takes it back");
 });
+
+test("a guest pass lets one person in to review one night, and nothing else", async () => {
+  const [james, tom] = [await login("James"), await login("Tom")];
+  const call = (method: string, path: string, token?: string, body: unknown = {}) =>
+    fetch(`${BASE}${path}`, method === "GET" ? { headers: token ? { Authorization: `Bearer ${token}` } : {} } : { ...json(body, token), method });
+  const enter = (code: string, name: string) => call("POST", "/api/auth/guest", undefined, { code, name });
+
+  assert.equal((await call("POST", "/api/admin/guests", tom)).status, 403, "only admins make passes");
+  const nights = await (await call("GET", "/api/nights")).json();
+  const next = nights.filter((n: any) => n.status === "scheduled").sort((a: any, b: any) => +new Date(a.date) - +new Date(b.date))[0];
+  assert.equal((await call("PUT", `/api/nights/${next.id}/movie`, james, { movieTitle: "Tomb Raider", selector: next.selector })).status, 200);
+  const pass = await (await call("POST", "/api/admin/guests", james)).json();
+  assert.equal(pass.nightId, next.id);
+  assert.equal(+new Date(pass.endsAt) - +new Date(next.date), 7 * 86400000, "a week from the night");
+
+  assert.equal((await enter("CLUB-WRONG2", "Sam")).status, 401);
+  const signIn = await enter(pass.code.toLowerCase().replace("-", " "), "  Sam   Lee ");
+  assert.equal(signIn.status, 200, "spaces and capitals don't matter");
+  const { token: sam, user } = await signIn.json();
+  assert.equal(user.name, "Sam Lee (Guest)");
+  assert.equal(user.isAdmin, false);
+  assert.equal((await enter(pass.code, "Someone Else")).status, 409, "one pass, one person");
+  assert.equal((await enter(pass.code, "sam lee")).status, 200, "the same person can come back");
+
+  const review = { movieNightId: next.id, user: "Ash Macintosh", rating: 4, comment: "Great night" };
+  assert.equal((await call("GET", "/api/reviews", sam)).status, 200);
+  assert.equal((await call("POST", "/api/reviews", sam, review)).status, 403, "not before the film");
+  assert.equal((await call("POST", "/api/reviews", sam, { ...review, movieNightId: "night-1" })).status, 403, "not another night");
+  for (const [method, path] of [
+    ["PUT", `/api/nights/${next.id}/movie`], ["POST", `/api/nights/${next.id}/reset-movie`], ["PUT", `/api/nights/${next.id}/date`], ["PUT", `/api/nights/${next.id}/status`],
+    ["PUT", "/api/reviews/rev-1"], ["DELETE", "/api/reviews/rev-1"], ["PUT", "/api/reviews/rev-1/reactions"], ["PUT", "/api/reviews/rev-1/star"],
+    ["POST", "/api/auth/change-password"], ["PUT", "/api/users/James/avatar"], ["POST", "/api/theme-suggestions"], ["GET", "/api/calendar-link"],
+    ["GET", "/api/admin/guests"], ["POST", "/api/admin/guests"], ["GET", "/api/edm"], ["GET", "/api/admin/backup/download"]
+  ]) assert.equal((await call(method, path, sam, { emoji: "😂", requester: "James", requesterName: "James Macintosh" })).status, 403, `${method} ${path}`);
+
+  // The film starts
+  const started = new Date(Date.now() - 3600000).toISOString();
+  assert.equal((await call("PUT", `/api/nights/${next.id}/date`, james, { date: started, pushFollowing: false })).status, 200);
+  const posted = await call("POST", "/api/reviews", sam, review);
+  assert.equal(posted.status, 200);
+  const mine = (await posted.json()).review;
+  assert.equal(mine.user, "Sam Lee (Guest)", "saved under the name they gave, not one they claim");
+  assert.equal(mine.guestId, pass.id);
+  assert.equal((await call("PUT", `/api/reviews/${mine.id}`, sam, { rating: 4.5, comment: "Even better" })).status, 200);
+  assert.equal((await call("PUT", `/api/reviews/${mine.id}/star`, await login("Ash"))).status, 400, "not up for Ash's favourite");
+
+  const listed = await (await call("GET", "/api/admin/guests", james)).json();
+  assert.deepEqual([listed[0].status, listed[0].name, listed[0].reviewed], ["active", "Sam Lee", true]);
+  assert.equal((await call("POST", `/api/admin/guests/${pass.id}/email`, james, { email: "not an address" })).status, 400);
+
+  // Just over a week later
+  await call("PUT", `/api/nights/${next.id}/date`, james, { date: new Date(Date.now() - 7.1 * 86400000).toISOString(), pushFollowing: false });
+  const ended = await call("GET", "/api/reviews", sam);
+  assert.equal(ended.status, 401, "signed out everywhere once it ends");
+  assert.equal((await ended.json()).code, "AUTH_REQUIRED");
+  assert.equal((await enter(pass.code, "Sam Lee")).status, 410);
+  assert.ok((await (await call("GET", "/api/reviews")).json()).some((r: any) => r.id === mine.id), "the review stays");
+});
+
+test("cancelling a guest pass signs the guest out straight away", async () => {
+  const james = await login("James");
+  const pass = await (await fetch(`${BASE}/api/admin/guests`, json({}, james))).json();
+  // Sharing a member's name doesn't give them that member's access
+  const { token, user } = await (await fetch(`${BASE}/api/auth/guest`, json({ code: pass.code, name: "James Macintosh" }))).json();
+  assert.equal(user.name, "James Macintosh (Guest)");
+  assert.equal((await fetch(`${BASE}/api/admin/guests`, { headers: { Authorization: `Bearer ${token}` } })).status, 403);
+  const look = () => fetch(`${BASE}/api/nights`, { headers: { Authorization: `Bearer ${token}` } });
+  assert.equal((await look()).status, 200);
+  assert.equal((await fetch(`${BASE}/api/admin/guests/${pass.id}`, { ...json({}, james), method: "DELETE" })).status, 200);
+  assert.equal((await look()).status, 401);
+});

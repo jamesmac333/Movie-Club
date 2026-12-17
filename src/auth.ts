@@ -50,9 +50,11 @@ export function installAuthFetch(): void {
 
     const response = await originalFetch(input, init);
 
-    if (isApi && response.status === 401 && !url.includes("/api/auth/login")) {
+    if (isApi && response.status === 401 && !/\/api\/auth\/(login|guest)/.test(url)) {
       const data = await response.clone().json().catch(() => null);
       if (data?.code === "AUTH_REQUIRED") {
+        // Tell a guest whose pass has ended why they're back at the door
+        if (getSavedUser()?.includes('"guest":{')) sessionStorage.setItem("movie_club_notice", data.error);
         clearSession();
         window.location.reload();
       }

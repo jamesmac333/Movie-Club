@@ -51,6 +51,8 @@ export default function FilmPage({ night, reviews, sealed, overviews, users, cur
   const movie = night.movie!;
   const all = filmRatings(reviews, night.id);
   const { ratings, average } = sealed ? { ratings: [], average: null } : all;
+  // Guests' reviews are listed, but they aren't part of the club's verdict
+  const members = ratings.filter((r) => !r.guestId);
   const mine = reviews.find((r) => r.movieNightId === night.id && r.user === currentUser.name);
   const notRated = users.filter((u) => !ratings.some((r) => r.user === u.name));
   const overview = overviews.find((o) => o.movieNightId === night.id);
@@ -102,7 +104,7 @@ export default function FilmPage({ night, reviews, sealed, overviews, users, cur
 
   return (
     <>
-      {active && watched && (
+      {active && watched && (!currentUser.guest || currentUser.guest.nightId === night.id) && (
         <SheetFooter>
           {error && <p role="alert" className="pb-3 text-center text-red-300">{error}</p>}
           <button type="button" onClick={() => onWriteReview(mine?.id)} className="w-full max-w-3xl mx-auto min-h-12 rounded-2xl bg-[#e3be8a] hover:bg-[#eac796] text-umber font-semibold flex items-center justify-center gap-2 cursor-pointer">
@@ -150,12 +152,12 @@ export default function FilmPage({ night, reviews, sealed, overviews, users, cur
                 <Lock className="w-5 h-5 text-amber-500 shrink-0 mt-0.5" aria-hidden="true" />
                 {all.ratings.length === 0 ? "No reviews yet. Be the first." : `${all.ratings.length} review${all.ratings.length === 1 ? " is" : "s are"} in. Post yours to see what everyone else thought.`}
               </p>
-            ) : ratings.length === 0 ? (
+            ) : members.length === 0 ? (
               <p className="text-zinc-300">No ratings yet.</p>
             ) : (
               <>
                 <ul className="grid grid-cols-6 gap-1">
-                  {ratings.map((r) => (
+                  {members.map((r) => (
                     <li key={r.id}>
                       <button type="button" onClick={() => onOpenMember(r.user)} aria-label={`${first(r.user)} gave it ${fmt(r.rating)} out of 5`} className="w-full flex flex-col items-center gap-1 cursor-pointer">
                         <Avatar user={userFor(r.user)} name={r.user} className="w-10 h-10 sm:w-12 sm:h-12" badgeSize="sm" />
@@ -215,7 +217,7 @@ export default function FilmPage({ night, reviews, sealed, overviews, users, cur
                   <motion.li key={r.id} {...dealt(i, dealing, reduce)} className="bg-zinc-900 rounded-2xl p-4 sm:p-6 flex flex-col gap-3">
                     <div className="flex items-center gap-3">
                       <Avatar user={userFor(r.user)} name={r.user} className="w-9 h-9" badgeSize="sm" />
-                      <span className="flex-1 min-w-0 font-semibold text-zinc-100 truncate">{first(r.user)}</span>
+                      <span className="flex-1 min-w-0 font-semibold text-zinc-100 break-words">{r.guestId ? r.user : first(r.user)}</span>
                       <Stars rating={r.rating} />
                     </div>
                     <AnimatePresence initial={false}>{r.isStarred && <span className="self-start"><FavouriteStamp /></span>}</AnimatePresence>
@@ -225,7 +227,7 @@ export default function FilmPage({ night, reviews, sealed, overviews, users, cur
                       className="text-base leading-relaxed text-zinc-200"
                       actions={(isAsh || canEdit) && (
                         <span className="flex items-center -mr-2">
-                          {isAsh && (
+                          {isAsh && !r.guestId && (
                             <button type="button" disabled={busy} aria-pressed={!!r.isStarred} aria-label={r.isStarred ? `Remove ${first(r.user)}'s review as your favourite` : `Make ${first(r.user)}'s review your favourite`} onClick={() => run(() => onToggleStarReview(r.id), "Couldn't change your favourite.")} className={icon}>
                               <Star className={`w-[18px] h-[18px] ${r.isStarred ? "fill-current text-amber-500" : ""}`} aria-hidden="true" />
                             </button>

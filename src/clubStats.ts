@@ -13,6 +13,7 @@ interface ReviewLike {
   movieNightId: string;
   user: string;
   rating: number;
+  guestId?: string;
 }
 
 const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
@@ -29,13 +30,15 @@ export function hasHappened(night: NightLike, now = Date.now()): boolean {
   return !!night.movie && (night.status === "watched" || new Date(night.date).getTime() <= now);
 }
 
-// Everyone's ratings for one night, highest first, with the average and who liked it most and least
+// Everyone's ratings for one night, highest first, with the average and who liked it most and least.
+// Guests are in the list, but only members count towards the average.
 export function filmRatings<R extends ReviewLike>(reviews: R[], nightId: string) {
   const ratings = reviews.filter((r) => r.movieNightId === nightId).sort((a, b) => b.rating - a.rating);
-  const avg = average(ratings.map((r) => r.rating));
-  const top = ratings[0];
-  const bottom = ratings[ratings.length - 1];
-  const split = ratings.length >= 2 && top.rating !== bottom.rating ? { lovedMost: top, likedLeast: bottom, gap: top.rating - bottom.rating } : null;
+  const members = ratings.filter((r) => !r.guestId);
+  const avg = average(members.map((r) => r.rating));
+  const top = members[0];
+  const bottom = members[members.length - 1];
+  const split = members.length >= 2 && top.rating !== bottom.rating ? { lovedMost: top, likedLeast: bottom, gap: top.rating - bottom.rating } : null;
   return { ratings, average: avg, split };
 }
 

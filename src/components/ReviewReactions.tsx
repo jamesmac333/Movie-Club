@@ -14,7 +14,8 @@ interface ReviewReactionsProps {
 // You can see reactions to your own review but not react to it.
 export default function ReviewReactions({ review, users, currentUser, onReact }: ReviewReactionsProps) {
   const [picking, setPicking] = useState(false);
-  const mine = review.user === currentUser.name;
+  // Guests can see reactions but not leave them
+  const mine = review.user === currentUser.name || !!currentUser.guest;
   const me = currentUser.username;
   const given = REACTIONS.map((r) => ({ ...r, by: review.reactions?.[r.emoji] || [] }));
   const shown = given.filter((r) => r.by.length > 0);

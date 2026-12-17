@@ -22,6 +22,7 @@ import { authenticate, calendarKey, createToken, clientAddress, loginRetryMinute
 import { hashPassword, verifyPassword } from "./server/passwords.ts";
 import { buildClubCalendar } from "./server/calendar.ts";
 import { storeImage, sendImage, imageVersion, isStoredImage, isInlineImage, shrinkAvatar } from "./server/images.ts";
+import { registerGuestRoutes } from "./server/guests.ts";
 import { registerThemeRoutes, publicRotationThemes } from "./server/themes.ts";
 import { fixZonelessDate } from "./server/nzTime.ts";
 import { planReschedule, applyReschedule, planRealignDates, applyRealignDates, Push } from "./server/schedule.ts";
@@ -121,6 +122,8 @@ async function startServer() {
       res.status(500).json({ error: "Authentication failed" });
     }
   });
+
+  registerGuestRoutes(app);
 
   // Auth: Change password
   app.post("/api/auth/change-password", (req, res) => {
@@ -720,7 +723,8 @@ async function startServer() {
             user: cleanUser,
             rating: numericRating,
             comment: String(comment || "").trim(),
-            createdAt: nowIso
+            createdAt: nowIso,
+            ...(req.authUser?.guest ? { guestId: req.authUser.guest.id } : {})
           };
           db.reviews.push(savedReview);
         }
@@ -825,6 +829,7 @@ async function startServer() {
         }
 
         const review = db.reviews[reviewIndex];
+        if (review.guestId) throw new Error("GUEST_REVIEW");
         const isCurrentlyStarred = review.isStarred || false;
 
         // Exclusive star per session (movieNightId)
@@ -849,7 +854,8 @@ async function startServer() {
         review: result.review,
         reviews: result.reviews
       });
-    } catch (error) {
+    } catch (error: any) {
+      if (error?.message === "GUEST_REVIEW") return res.status(400).json({ error: "Favourites are for members' reviews." });
       res.status(500).json({ error: "Failed to update review star status" });
     }
   });

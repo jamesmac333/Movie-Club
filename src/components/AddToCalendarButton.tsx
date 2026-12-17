@@ -8,7 +8,11 @@ let linkRequest: Promise<string | null> | null = null;
 function getCalendarPath(): Promise<string | null> {
   linkRequest ??= fetch("/api/calendar-link")
     .then((res) => (res.ok ? res.json() : null))
-    .then((data) => data?.path || null)
+    .then((data) => {
+      // Guests don't get it; ask again if a member signs in on this phone
+      if (!data) linkRequest = null;
+      return data?.path || null;
+    })
     .catch(() => {
       linkRequest = null;
       return null;

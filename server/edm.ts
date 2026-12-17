@@ -110,7 +110,7 @@ function button(label: string, href = SITE()): string {
 }
 
 // The shared frame: dark page, club title with its colour strip, content card and footer
-function emailShell(title: string, preheader: string, body: string): string {
+function emailShell(title: string, preheader: string, body: string, why = "You're getting this because you're in Movie Club."): string {
   return `<!DOCTYPE html>
 <html lang="en" xml:lang="en" class="notranslate" translate="no">
 <head>
@@ -131,7 +131,7 @@ function emailShell(title: string, preheader: string, body: string): string {
         </td></tr>
         ${body}
       </table>
-      <p style="margin: 16px 0 0; font-family: ${SANS}; font-size: 12px; line-height: 1.6; color: #9a9a84;">You're getting this because you're in Movie Club.<br><a href="${SITE()}" style="color: #9a9a84;">www.movieclub.co.nz</a></p>
+      <p style="margin: 16px 0 0; font-family: ${SANS}; font-size: 12px; line-height: 1.6; color: #9a9a84;">${why}<br><a href="${SITE()}" style="color: #9a9a84;">www.movieclub.co.nz</a></p>
     </td></tr>
   </table>
 </body>
@@ -157,7 +157,8 @@ function movieMeta(movie: NonNullable<MovieNight["movie"]>): string {
 export function generateNightOverviewEmailHtml(overview: NightOverview, night: MovieNight, reviews: Review[]): string {
   overview = escapeRecord(overview);
   night = escapeNight(night);
-  reviews = reviews.map(escapeRecord);
+  // Guests don't count towards the club score or the pick of the reviews
+  reviews = reviews.filter((r) => !r.guestId).map(escapeRecord);
   const movie = night.movie;
   const nightReviews = reviews.filter((r) => r.movieNightId === night.id);
   const avgRating = nightReviews.length > 0 ? (nightReviews.reduce((sum, r) => sum + r.rating, 0) / nightReviews.length).toFixed(1) : null;
@@ -398,4 +399,47 @@ async function recordEdmLog(log: EdmLog) {
   } catch (e) {
     console.error("Failed to record EDM log:", e);
   }
+}
+
+// A guest pass, sent to one person when an admin asks. Not added to the mailing list or the email log,
+// since the code in it is a way in.
+interface GuestInvite {
+  code: string;
+  night: MovieNight;
+  from: string;
+  endsAt: Date;
+}
+
+export async function sendGuestPassEmail(to: string, invite: GuestInvite) {
+  const transporter = getTransporter();
+  if (!transporter) {
+    if (process.env.NODE_ENV === "production") throw new Error("Email isn't set up on this server");
+    return;
+  }
+  await transporter.sendMail({
+    from: process.env.SMTP_FROM || `"Movie Club" <${process.env.SMTP_USER}>`,
+    to,
+    subject: `You're invited to Movie Club${invite.night.movie ? `: ${invite.night.movie.title}` : ""}`,
+    html: generateGuestPassEmailHtml(invite)
+  });
+}
+
+export function generateGuestPassEmailHtml({ code, night, from, endsAt }: GuestInvite): string {
+  night = escapeNight(night);
+  const film = night.movie?.title;
+  const inviter = escapeHtml(from.split(" ")[0]);
+  const link = `${SITE()}/#guest=${encodeURIComponent(code)}`;
+  const body = `
+    <tr><td align="center" style="padding: 24px 32px 0;">
+      ${slate("You're invited")}
+      ${night.movie?.posterUrl ? `<img src="${night.movie.posterUrl}" alt="${film} poster" width="200" style="display: block; width: 200px; height: auto; margin: 18px auto 0; border-radius: 12px; border: 1px solid #4a5a55;">` : ""}
+      <h1 style="margin: 18px 0 0; font-family: ${SERIF}; font-style: italic; font-weight: normal; font-size: 30px; line-height: 1.2; color: #ede3d1;">${film || "Movie night"}</h1>
+      <p style="margin: 8px 0 0; font-family: ${SANS}; font-size: 16px; color: #d8cdb8;">${shortDate(night.date)}, ${shortTime(night.date)}</p>
+      <p style="margin: 20px 0 0; font-family: ${SANS}; font-size: 16px; line-height: 1.6; color: #d8cdb8;">${inviter} has invited you to join Movie Club for the night. Sign in as our guest to look around, then write your review with everyone else after the film.</p>
+      <p style="margin: 22px 0 0; font-family: ${SANS}; font-size: 14px; color: #afaf98;">Your guest code</p>
+      <p style="margin: 4px 0 0; font-family: ${MONO}; font-size: 26px; font-weight: bold; letter-spacing: 2px; color: #e3be8a;">${escapeHtml(code)}</p>
+    </td></tr>
+    <tr><td align="center" style="padding: 24px 28px 0;">${button("Sign in as a guest", link)}</td></tr>
+    <tr><td align="center" style="padding: 18px 32px 32px;"><p style="margin: 0; font-family: ${SANS}; font-size: 14px; line-height: 1.6; color: #afaf98;">The code is just for you, and works until ${shortDate(endsAt.toISOString())}.</p></td></tr>`;
+  return emailShell("You're invited to Movie Club", `${inviter} has sent you a guest pass`, body, `${inviter} asked us to send you this. You won't get any other emails.`);
 }

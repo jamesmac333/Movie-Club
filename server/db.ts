@@ -2,6 +2,7 @@ import fs from "fs";
 import path from "path";
 import crypto from "crypto";
 import { MovieNight, Review, NightOverview, User, EdmRecipient, EdmLog, Theme, ThemeSuggestion, RotationTheme, ThemeSpin } from "../src/types.ts";
+import type { GuestRecord } from "./guests.ts";
 import { migratePlainPasswords } from "./passwords.ts";
 import { configureImageStore, moveInlineImagesToFiles } from "./images.ts";
 import { STARTER_THEMES } from "./starterThemes.ts";
@@ -85,6 +86,7 @@ export interface DatabaseSchema {
   themeSuggestions?: ThemeSuggestion[];
   rotationThemes?: RotationTheme[];
   themeSpin?: ThemeSpin | null;
+  guests?: GuestRecord[];
 }
 
 // Strict perpetual rotation order: Ash > Madi > Amy > Tom > James > Max, then round again.

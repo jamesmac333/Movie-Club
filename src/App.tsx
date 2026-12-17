@@ -19,6 +19,7 @@ import { getToken, clearSession, getSavedUser, saveUser } from "./auth.ts";
 import JustWatchedCard from "./components/JustWatchedCard.tsx";
 import PaletteStrip from "./components/PaletteStrip.tsx";
 import HomeScreenHint from "./components/HomeScreenHint.tsx";
+import GuestWelcome from "./components/GuestWelcome.tsx";
 import GapFillCard from "./components/GapFillCard.tsx";
 import LightsDown from "./components/LightsDown.tsx";
 import PullToRefresh from "./components/PullToRefresh.tsx";
@@ -66,10 +67,17 @@ export default function App() {
   }, []);
 
   // Recent nights whose reviews stay hidden until the current member has posted theirs
-  const sealedNightIds = useMemo(() => getSealedNightIds(nights, reviews, currentUser?.name), [nights, reviews, currentUser]);
+  // Guests only ever review one night, so that's the only one kept from them
+  const guestNightId = currentUser?.guest?.nightId;
+  const sealedNightIds = useMemo(() => {
+    const sealed = getSealedNightIds(nights, reviews, currentUser?.name);
+    return guestNightId ? new Set([...sealed].filter((id) => id === guestNightId)) : sealed;
+  }, [nights, reviews, currentUser]);
+  // Members' reviews only, for stats, reminders and anything else guests don't count towards
+  const memberReviews = useMemo(() => reviews.filter((r) => !r.guestId), [reviews]);
   const openReviews = useMemo(
-    () => reviews.filter((r) => r.user === currentUser?.name || !sealedNightIds.has(r.movieNightId)),
-    [reviews, currentUser, sealedNightIds]
+    () => memberReviews.filter((r) => r.user === currentUser?.name || !sealedNightIds.has(r.movieNightId)),
+    [memberReviews, currentUser, sealedNightIds]
   );
 
   // Members who've filled in every lost night get a badge on their photo
@@ -256,7 +264,7 @@ export default function App() {
   const [seenPicks, setSeenPicks] = useState<Record<string, string> | null>(null);
   useEffect(() => {
     setSeenPicks(null);
-    if (!currentUser) return;
+    if (!currentUser || currentUser.guest) return;
     fetch("/api/me/seen-picks")
       .then((res) => (res.ok ? res.json() : null))
       .then((seen) => setSeenPicks(seen))
@@ -303,6 +311,7 @@ export default function App() {
   const handleLogout = () => {
     setConfirmSignOut(false);
     setPages([]);
+    setActiveTab("landing");
     setCurrentUser(null);
     clearSession();
   };
@@ -786,6 +795,7 @@ export default function App() {
           </nav>
           <button
             type="button"
+            disabled={!!currentUser.guest}
             onClick={() => setActiveTab("you")}
             className="flex items-center gap-3 h-11 pl-1 pr-4 rounded-full hover:bg-zinc-900 cursor-pointer"
             aria-label="Your page"
@@ -822,7 +832,7 @@ export default function App() {
             >
               <LogOut className="w-5 h-5" />
             </button>
-            <button type="button" onClick={() => setActiveTab("you")} aria-label="Your page" className="cursor-pointer">
+            <button type="button" onClick={() => setActiveTab("you")} disabled={!!currentUser.guest} aria-label={currentUser.guest ? "Signed in as a guest" : "Your page"} className="cursor-pointer disabled:cursor-default">
               {myAvatar("w-11 h-11")}
             </button>
           </div>
@@ -838,7 +848,7 @@ export default function App() {
           <Sheet labelledBy="sign-out-title" onClose={() => setConfirmSignOut(false)}>
             <div className="flex flex-col gap-4">
               <h2 id="sign-out-title" className="font-serif text-3xl text-zinc-50">Sign out?</h2>
-              <p className="text-zinc-300">You'll need your password to come back in.</p>
+              <p className="text-zinc-300">You'll need your {currentUser.guest ? "guest code and the same name" : "password"} to come back in.</p>
               <div className="flex flex-col gap-2">
                 <button type="button" onClick={handleLogout} className="min-h-12 rounded-2xl bg-red-700 hover:bg-red-600 text-ticket font-semibold cursor-pointer">Sign out</button>
                 <button type="button" onClick={() => setConfirmSignOut(false)} className="min-h-12 rounded-2xl border border-zinc-700 text-zinc-200 font-semibold hover:bg-zinc-800 cursor-pointer">Stay signed in</button>
@@ -872,6 +882,7 @@ export default function App() {
             </button>
           );
         })}
+        {!currentUser.guest && (
         <button
           type="button"
           onClick={() => setActiveTab("you")}
@@ -881,6 +892,7 @@ export default function App() {
           <UserIcon className="w-[22px] h-[22px]" />
           You
         </button>
+        )}
       </nav>
 
       {/* MAIN PANEL */}
@@ -926,12 +938,16 @@ export default function App() {
                     <div className="space-y-4 empty:hidden !mb-6">
                       <HomeScreenHint />
                       {isAdmin && <SpinReminderCard nights={nights} rotationThemes={rotationThemes} onOpenWheel={() => setWheelOpen(true)} />}
+{currentUser.guest ? (
+                        <GuestWelcome currentUser={currentUser} nights={nights} reviews={reviews} />
+                      ) : (
                       <GapFillCard
                         nights={nights}
-                        reviews={reviews}
+                        reviews={memberReviews}
                         currentUser={currentUser}
                         onAddReview={handleAddReview}
                       />
+                      )}
                       {isAsh && (
                         <RecapPromptCard
                           nights={nights}
@@ -946,7 +962,7 @@ export default function App() {
                       {isAsh && (
                         <BestReviewNudge
                           nights={nights}
-                          reviews={reviews}
+                          reviews={memberReviews}
                           members={members}
                           onOpen={() => {
                             setShowBestReviews(true);
@@ -1033,7 +1049,7 @@ export default function App() {
                   <AdminView
                     currentUser={currentUser}
                     nights={nights}
-                    reviews={reviews}
+                    reviews={memberReviews}
                     overviews={overviews}
                     members={members}
                     onPostOverview={handlePostOverview}

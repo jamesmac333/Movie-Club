@@ -110,7 +110,7 @@ export default function LastTimeCard({ nights, reviews, sealedNightIds, overview
                       <li key={r.id} className="py-4 first:pt-0 flex flex-col gap-2">
                         <div className="flex items-center gap-3">
                           <Avatar user={userFor(r.user)} name={r.user} className="w-8 h-8" badgeSize="sm" />
-                          <span className="flex-1 font-semibold text-zinc-100">{first(r.user)}</span>
+                          <span className="flex-1 font-semibold text-zinc-100">{r.guestId ? r.user : first(r.user)}</span>
                           <Stars rating={r.rating} />
                         </div>
                         {r.isStarred && <span className="self-start"><FavouriteStamp /></span>}

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { User, MOVIE_CLUB_USERS } from "../types.ts";
 import { Loader2 } from "lucide-react";
 import { motion } from "motion/react";
+import { Ticket } from "lucide-react";
 import { setToken } from "../auth.ts";
 import PaletteStrip from "./PaletteStrip.tsx";
 import { CLUB_PALETTE } from "../palette.ts";
@@ -16,6 +17,12 @@ export default function LoginScreen({ onLoginSuccess }: LoginScreenProps) {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  // An invite link opens straight on the guest form with the code filled in
+  const [code, setCode] = useState(() => decodeURIComponent(window.location.hash.match(/^#guest=([\w%-]+)$/)?.[1] || ""));
+  const [asGuest, setAsGuest] = useState(!!code);
+  const [guestName, setGuestName] = useState("");
+  const [notice] = useState(() => sessionStorage.getItem("movie_club_notice") || "");
+  useEffect(() => sessionStorage.removeItem("movie_club_notice"), []);
 
   // Use members' current profile photos when the server has them
   useEffect(() => {
@@ -35,6 +42,7 @@ export default function LoginScreen({ onLoginSuccess }: LoginScreenProps) {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (asGuest) return signInAsGuest();
     if (!username) {
       setError("Tap your photo first.");
       return;
@@ -73,6 +81,29 @@ export default function LoginScreen({ onLoginSuccess }: LoginScreenProps) {
     }
   };
 
+  const signInAsGuest = async () => {
+    if (!code.trim()) return setError("Enter your guest code.");
+    if (!guestName.trim()) return setError("Enter your name.");
+    setLoading(true);
+    setError("");
+    try {
+      const response = await fetch("/api/auth/guest", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code, name: guestName })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || "Couldn't sign you in. Try again.");
+      window.history.replaceState(null, "", window.location.pathname);
+      setToken(data.token);
+      onLoginSuccess(data.user);
+    } catch (err: any) {
+      setError(err?.message && err.name !== "TypeError" ? err.message : "Couldn't reach Movie Club. Check your connection and try again.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const selected = members.find((m) => m.username === username);
 
   return (
@@ -90,6 +121,26 @@ export default function LoginScreen({ onLoginSuccess }: LoginScreenProps) {
           <p className="slate text-zinc-400 mt-1">Admit one · Every second Friday · 7 pm</p>
         </header>
 
+        {notice && !error && <p role="status" className="paper rounded-2xl px-4 py-3 text-center">{notice}</p>}
+
+        {asGuest ? (
+          <div className="flex flex-col gap-5">
+            <div>
+              <h2 className="font-serif text-3xl text-zinc-50">You're our guest</h2>
+              <p className="text-zinc-300 mt-1">Enter the code you were sent, and your name.</p>
+            </div>
+            <label className="flex flex-col gap-2">
+              <span className="slate text-zinc-400">Guest code</span>
+              <input value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} autoComplete="off" autoCapitalize="characters" autoCorrect="off" spellCheck={false} maxLength={40} placeholder="FILM-ABC234" className="h-14 rounded-2xl border border-zinc-700 bg-zinc-900 text-zinc-100 text-lg tracking-wide px-4 placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-amber-500" />
+            </label>
+            <label className="flex flex-col gap-2">
+              <span className="slate text-zinc-400">Your name</span>
+              <input value={guestName} onChange={(e) => setGuestName(e.target.value)} autoComplete="given-name" maxLength={30} className="h-14 rounded-2xl border border-zinc-700 bg-zinc-900 text-zinc-100 text-lg px-4 focus:outline-none focus:ring-2 focus:ring-amber-500" />
+            </label>
+            {error && <p role="alert" className="text-sm text-red-400">{error}</p>}
+          </div>
+        ) : (
+        <>
         <fieldset className="flex flex-col gap-3">
           <legend className="slate text-zinc-400 mb-3">Who's watching?</legend>
           <div className="grid grid-cols-3 gap-3">
@@ -139,6 +190,9 @@ export default function LoginScreen({ onLoginSuccess }: LoginScreenProps) {
           {error && <p role="alert" className="text-sm text-red-400">{error}</p>}
         </div>
 
+        </>
+        )}
+
         <div className="mt-auto flex flex-col gap-3">
           <button
             type="submit"
@@ -148,7 +202,10 @@ export default function LoginScreen({ onLoginSuccess }: LoginScreenProps) {
             {loading && <Loader2 className="w-5 h-5 animate-spin" />}
             {loading ? "Checking…" : "Enter"}
           </button>
-          <p className="text-center text-sm text-zinc-500">Members only</p>
+          <button type="button" onClick={() => { setAsGuest(!asGuest); setError(""); }} className="min-h-12 rounded-2xl border border-zinc-700 hover:border-amber-500 text-zinc-200 font-medium flex items-center justify-center gap-2 cursor-pointer">
+            {!asGuest && <Ticket className="w-4 h-4" aria-hidden="true" />}
+            {asGuest ? "I'm a member" : "I'm a guest"}
+          </button>
         </div>
       </motion.form>
     </div>
