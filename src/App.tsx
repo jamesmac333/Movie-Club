@@ -7,7 +7,8 @@ import { WithGapBadge } from "./components/GapBadge.tsx";
 import LoginScreen from "./components/LoginScreen.tsx";
 import UserProfileModal from "./components/UserProfileModal.tsx";
 import NextMovieHero from "./components/NextMovieHero.tsx";
-import CalendarView from "./components/CalendarView.tsx";
+import ComingUp from "./components/ComingUp.tsx";
+import ScheduleView from "./components/ScheduleView.tsx";
 import MemoriesList from "./components/MemoriesList.tsx";
 import LastTimeCard from "./components/LastTimeCard.tsx";
 import GroupStatistics from "./components/GroupStatistics.tsx";
@@ -347,7 +348,7 @@ export default function App() {
     await fetchInitialData();
   };
 
-  // API Call: Reschedule date (called from CalendarView)
+  // API Call: Reschedule date (called from ManageNight)
   // pushFollowing: whether to push the next night back a week when this one lands under a week before it.
   // Left out, the server answers with the nights it would push so the admin can choose.
   const handleUpdateDate = async (id: string, newDate: string, pushFollowing?: boolean): Promise<{ confirm?: NightPush[] } | void> => {
@@ -367,10 +368,10 @@ export default function App() {
       throw new Error(errData.error || "Failed to update movie night date");
     }
 
-    await fetchInitialData();
+    await fetchSilentData();
   };
 
-  // API Call: Change assigned session selector / host (called from CalendarView)
+  // API Call: Change assigned session selector / host (called from ManageNight)
   const handleUpdateSelector = async (id: string, newSelector: string, realignSubsequent: boolean = false) => {
     const response = await fetch(`/api/nights/${id}/selector`, {
       method: "PUT",
@@ -395,7 +396,7 @@ export default function App() {
     }
   };
 
-  // API Call: Force event status watched/scheduled (called from CalendarView)
+  // API Call: Force event status watched/scheduled (called from ManageNight)
   const handleForceStatus = async (id: string, newStatus: 'scheduled' | 'watched' | 'skipped') => {
     const response = await fetch(`/api/nights/${id}/status`, {
       method: "PUT",
@@ -411,7 +412,7 @@ export default function App() {
       throw new Error(errData.error || "Failed to update status");
     }
 
-    await fetchInitialData();
+    await fetchSilentData();
   };
 
   // API Call: Submit a new review (called from FilmPage)
@@ -973,22 +974,7 @@ export default function App() {
                         On a phone they stack in that order. */}
                     <div className="grid grid-cols-1 lg:grid-cols-2 lg:grid-rows-[auto_1fr] gap-10 lg:gap-8 items-start">
                     <div className="min-w-0 lg:col-start-1 lg:row-start-1">
-                    <CalendarView
-                      nights={nights}
-                      currentUser={currentUser}
-                      onUpdateDate={handleUpdateDate}
-                      onUpdateSelector={handleUpdateSelector}
-                      onForceStatus={handleForceStatus}
-                      users={clubUsers}
-                      overviews={overviews}
-                      onOpenFilm={openFilm}
-                      futureOnly={true}
-                      limit={3}
-                      onViewFullSchedule={() => setActiveTab("calendar")}
-                      rotationThemes={rotationThemes}
-                      title="Next 3 Upcoming Sessions"
-                      subtitle="Upcoming scheduled cinema sessions in chronological order • 7:00 PM NZT"
-                    />
+                    <ComingUp nights={nights} users={members} rotationThemes={rotationThemes} onViewSchedule={() => setActiveTab("calendar")} />
                     </div>
                     <div className="min-w-0 lg:col-start-1 lg:row-start-2">
                     <LastTimeCard
@@ -1014,17 +1000,15 @@ export default function App() {
                 )}
 
                 {activeTab === "calendar" && (
-                  <CalendarView 
-                    nights={nights} 
-                    currentUser={currentUser} 
+                  <ScheduleView
+                    nights={nights}
+                    currentUser={currentUser}
+                    users={members}
+                    rotationThemes={rotationThemes}
+                    onOpenFilm={openFilm}
                     onUpdateDate={handleUpdateDate}
                     onUpdateSelector={handleUpdateSelector}
                     onForceStatus={handleForceStatus}
-                    users={clubUsers}
-                    overviews={overviews}
-                    onOpenFilm={openFilm}
-                    futureOnly={false}
-                    rotationThemes={rotationThemes}
                   />
                 )}
 

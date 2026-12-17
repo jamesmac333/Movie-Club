@@ -21,7 +21,7 @@ const isIPhone = () => /iPhone|iPod/.test(navigator.userAgent);
 // Subscribes the member's calendar to every club night. Their calendar app re-checks the feed,
 // so moved dates and new picks update by themselves. Members choose Apple or Google Calendar,
 // since Google only adds subscriptions through its own website.
-export default function AddToCalendarButton({ className = "" }: { className?: string }) {
+export default function AddToCalendarButton({ className = "", quiet }: { className?: string; quiet?: boolean }) {
   const [path, setPath] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -53,7 +53,7 @@ export default function AddToCalendarButton({ className = "" }: { className?: st
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className={`min-h-12 px-6 rounded-2xl bg-red-700 hover:bg-red-600 text-ticket font-semibold text-base flex items-center justify-center gap-2 cursor-pointer ${className}`}
+        className={`${quiet ? "min-h-11 px-3.5 rounded-xl border border-zinc-600 hover:border-amber-500 text-zinc-100 text-sm font-medium whitespace-nowrap shrink-0" : "min-h-12 px-6 rounded-2xl bg-red-700 hover:bg-red-600 text-ticket font-semibold text-base"} flex items-center justify-center gap-2 cursor-pointer ${className}`}
       >
         <CalendarPlus className="w-5 h-5" />
         Add to calendar
