@@ -450,7 +450,6 @@ export function generateGuestPassEmailHtml({ code, night, from, endsAt }: GuestI
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
         <td align="center" bgcolor="#f3e6cb" style="padding: 18px 12px; background-color: #f3e6cb; border-radius: 12px; font-family: ${MONO}; font-size: 26px; font-weight: bold; letter-spacing: 2px; color: #2a1a12;"><span style="-webkit-user-select: all; user-select: all;">${escapeHtml(code)}</span></td>
       </tr></table>
-      <p style="margin: 8px 0 0; text-align: center; font-family: ${SANS}; font-size: 14px; line-height: 1.5; color: #afaf98;">The button fills this in for you. If it doesn't, press and hold the code to copy it, then go to ${SITE().replace(/^https?:\/\//, "")}, tap ${strong("I'm a guest")} and paste it in.</p>
     </td></tr>
     <tr><td style="padding: 30px 28px 0;">
       <h2 style="margin: 0 0 14px; font-family: ${SERIF}; font-style: italic; font-weight: normal; font-size: 22px; color: #ede3d1;">How it works</h2>
