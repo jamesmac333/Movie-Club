@@ -3,6 +3,8 @@ import { AnimatePresence } from "motion/react";
 import { ChevronDown, ChevronRight, PenLine } from "lucide-react";
 import { MovieNight, Review, User, DATA_LOSS_DATE } from "../types.ts";
 import { gapFillProgress } from "../clubStats.ts";
+import { usePromptTurn } from "../openSheets.ts";
+import { draftIdFor, readDraft } from "../reviewDrafts.ts";
 import ReviewSheet from "./ReviewSheet.tsx";
 import GapsCelebration from "./GapsCelebration.tsx";
 
@@ -35,9 +37,12 @@ export default function GapFillCard({ nights, reviews, currentUser, onAddReview 
     }
   }, [progress.remaining.length, progress.complete]);
 
+  // Waits for the review card to slide away first
+  const showFireworks = usePromptTurn(celebrating ? "gaps" : null);
+
   const celebration = (
     <AnimatePresence>
-      {celebrating && <GapsCelebration firstName={currentUser.name.split(" ")[0]} filmCount={progress.total} onClose={() => setCelebrating(false)} />}
+      {showFireworks && <GapsCelebration firstName={currentUser.name.split(" ")[0]} filmCount={progress.total} onClose={() => setCelebrating(false)} />}
     </AnimatePresence>
   );
 
@@ -73,7 +78,7 @@ export default function GapFillCard({ nights, reviews, currentUser, onAddReview 
                     )}
                     <span className="min-w-0 flex-1 font-medium text-zinc-100 leading-snug break-words">{night.movie!.title}</span>
                     <span className="shrink-0 flex items-center gap-0.5 text-sm font-semibold text-amber-200">
-                      {mine ? "Add words" : "Review"}
+                      {readDraft(draftIdFor(currentUser.username, night.id)) ? "Finish" : mine ? "Add words" : "Review"}
                       <ChevronRight className="w-4 h-4" aria-hidden="true" />
                     </span>
                   </button>
@@ -88,6 +93,7 @@ export default function GapFillCard({ nights, reviews, currentUser, onAddReview 
         {sheet && (
           <ReviewSheet
             night={sheet.night}
+            draftId={draftIdFor(currentUser.username, sheet.night.id)}
             initialRating={sheet.rating}
             initialComment={myReview(sheet.night.id)?.comment || ""}
             onClose={() => setSheet(null)}

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
-import { Send, X } from "lucide-react";
+import { Send } from "lucide-react";
+import Sheet from "./Sheet.tsx";
 import { ThemeSuggestion } from "../types.ts";
 
 // Members suggest rotation themes here; the admins decide which go on the wheel
@@ -16,10 +17,7 @@ export function ThemeSuggestSheet({ onClose }: { onClose: () => void }) {
       .then((r) => (r.ok ? r.json() : []))
       .then(setMine)
       .catch(() => {});
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  }, []);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -49,15 +47,9 @@ export function ThemeSuggestSheet({ onClose }: { onClose: () => void }) {
   };
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-end md:items-center justify-center" role="dialog" aria-modal="true" aria-labelledby="suggest-theme-title">
-      <div className="absolute inset-0 bg-black/80" onClick={onClose} />
-      <div className="relative w-full md:max-w-lg max-h-[90dvh] overflow-y-auto bg-zinc-900 border-t md:border border-zinc-800 rounded-t-[28px] md:rounded-3xl px-5 pt-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] flex flex-col gap-4">
-        <div className="flex items-start justify-between gap-3">
-          <h2 id="suggest-theme-title" className="font-serif text-3xl text-zinc-50">Suggest a theme</h2>
-          <button type="button" onClick={onClose} aria-label="Close" className="w-11 h-11 -mr-2 -mt-2 rounded-full text-zinc-400 hover:text-zinc-100 flex items-center justify-center cursor-pointer">
-            <X className="w-5 h-5" />
-          </button>
-        </div>
+    <Sheet labelledBy="suggest-theme-title" onClose={onClose}>
+      <div className="flex flex-col gap-4">
+        <h2 id="suggest-theme-title" className="font-serif text-3xl text-zinc-50">Suggest a theme</h2>
         <p className="text-zinc-300">Each rotation gets a theme from the wheel, and every pick has to fit it. Ash and James look at suggestions before they go on.</p>
 
         <form onSubmit={submit} className="flex flex-col gap-3">
@@ -101,7 +93,7 @@ export function ThemeSuggestSheet({ onClose }: { onClose: () => void }) {
           </div>
         )}
       </div>
-    </div>
+    </Sheet>
   );
 }
 

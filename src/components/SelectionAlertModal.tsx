@@ -3,6 +3,7 @@ import { MovieNight } from "../types.ts";
 import { motion, useReducedMotion } from "motion/react";
 import { X } from "lucide-react";
 import PaletteStrip from "./PaletteStrip.tsx";
+import { useRegisterSheet } from "../openSheets.ts";
 
 interface SelectionAlertModalProps {
   night: MovieNight;
@@ -16,6 +17,7 @@ export const TICKET_LANDED_EVENT = "movieclub:ticket-landed";
 // "See you there" tears it along the perforation: the stub drops away and the
 // ticket flies into the next-film card on Home.
 export default function SelectionAlertModal({ night, onAcknowledge }: SelectionAlertModalProps) {
+  useRegisterSheet();
   const reduce = useReducedMotion();
   // Where the ticket flies to, set when "See you there" is tapped
   const [flight, setFlight] = useState<{ x: number; y: number } | null>(null);

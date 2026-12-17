@@ -1,5 +1,6 @@
 import React from "react";
 import { Disc3 } from "lucide-react";
+import Sheet from "./Sheet.tsx";
 import { MovieNight, PublicRotationTheme } from "../types.ts";
 import { rotationNumber, spinDue, themeForNight } from "../rotationThemes.ts";
 
@@ -55,19 +56,13 @@ export default function SpinReminderCard({ nights, rotationThemes, onOpenWheel }
 
 // Pops up for James straight after he posts his review of a rotation's last night, so the spin isn't forgotten
 export function SpinPromptSheet({ finalNight, nextStart, nights, rotationThemes, onOpenWheel, onClose }: { finalNight: MovieNight; nextStart: MovieNight; nights: MovieNight[]; rotationThemes: PublicRotationTheme[]; onOpenWheel: () => void; onClose: () => void }) {
-  React.useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
   const next = rotationNumber(nights, nextStart.id, rotationThemes);
   const ending = themeForNight(nights, finalNight.id, rotationThemes);
   const host = nextStart.selector.split(" ")[0];
   const when = new Date(nextStart.date).toLocaleDateString("en-NZ", { weekday: "long", day: "numeric", month: "long" });
   return (
-    <div className="fixed inset-0 z-[60] flex items-end md:items-center justify-center" role="dialog" aria-modal="true" aria-labelledby="spin-prompt-title">
-      <div className="absolute inset-0 bg-black/80" onClick={onClose} />
-      <div className="relative w-full md:max-w-lg bg-zinc-900 border-t md:border border-amber-500/60 rounded-t-[28px] md:rounded-3xl px-5 pt-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] flex flex-col gap-4 shadow-[0_0_40px_rgba(227,190,138,0.08)]">
+    <Sheet labelledBy="spin-prompt-title" onClose={onClose}>
+      <div className="flex flex-col gap-4">
         <div className="flex gap-4 items-center">
           <Disc3 className="w-10 h-10 text-amber-500 shrink-0" aria-hidden="true" />
           <div className="min-w-0">
@@ -86,6 +81,6 @@ export function SpinPromptSheet({ finalNight, nextStart, nights, rotationThemes,
           </button>
         </div>
       </div>
-    </div>
+    </Sheet>
   );
 }

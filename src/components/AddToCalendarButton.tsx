@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
-import { createPortal } from "react-dom";
-import { AnimatePresence, motion } from "motion/react";
-import { CalendarPlus, Check, ChevronRight, Link, X } from "lucide-react";
+import { AnimatePresence } from "motion/react";
+import { CalendarPlus, Check, ChevronRight, Link } from "lucide-react";
+import Sheet from "./Sheet.tsx";
 
 // The club calendar's private link, fetched once and shared by every button
 let linkRequest: Promise<string | null> | null = null;
@@ -59,36 +59,13 @@ export default function AddToCalendarButton({ className = "" }: { className?: st
         Add to calendar
       </button>
 
-      {createPortal(
-        <AnimatePresence>
-          {open && (
-            <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center">
-              <motion.div
-                className="absolute inset-0 bg-black/80"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                onClick={() => setOpen(false)}
-              />
-              <motion.div
-                role="dialog"
-                aria-modal="true"
-                aria-labelledby="add-calendar-title"
-                initial={{ y: 60, opacity: 0 }}
-                animate={{ y: 0, opacity: 1 }}
-                exit={{ y: 60, opacity: 0 }}
-                transition={{ duration: 0.25 }}
-                className="relative w-full md:max-w-md bg-zinc-900 border-t md:border border-zinc-800 rounded-t-[28px] md:rounded-3xl px-5 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] flex flex-col gap-4"
-              >
-                <span aria-hidden="true" className="self-center w-10 h-1.5 rounded-full bg-zinc-700 md:hidden" />
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <h2 id="add-calendar-title" className="font-serif text-2xl text-zinc-50">Add Movie Club to your calendar</h2>
-                    <p className="text-sm text-zinc-400 mt-1">Every club night, kept up to date when dates move or films are picked.</p>
-                  </div>
-                  <button type="button" onClick={() => setOpen(false)} aria-label="Close" className="w-11 h-11 shrink-0 rounded-full bg-zinc-800 text-zinc-100 flex items-center justify-center cursor-pointer">
-                    <X className="w-5 h-5" />
-                  </button>
+      <AnimatePresence>
+        {open && (
+          <Sheet labelledBy="add-calendar-title" onClose={() => setOpen(false)}>
+            <div className="flex flex-col gap-4">
+                <div>
+                  <h2 id="add-calendar-title" className="font-serif text-2xl text-zinc-50">Add Movie Club to your calendar</h2>
+                  <p className="text-sm text-zinc-400 mt-1">Every club night, kept up to date when dates move or films are picked.</p>
                 </div>
 
                 <a href={webcalUrl} onClick={() => setOpen(false)} className={option}>
@@ -114,12 +91,10 @@ export default function AddToCalendarButton({ className = "" }: { className?: st
                   {copied ? <Check className="w-4 h-4 text-emerald-400" /> : <Link className="w-4 h-4" />}
                   {copied ? "Link copied" : "Something else? Copy the link"}
                 </button>
-              </motion.div>
             </div>
-          )}
-        </AnimatePresence>,
-        document.body
-      )}
+          </Sheet>
+        )}
+      </AnimatePresence>
     </>
   );
 }

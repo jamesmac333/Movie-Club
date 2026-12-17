@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { Check, Maximize, Minimize, RotateCcw, Trash2, Volume2, VolumeX, X } from "lucide-react";
 import { MovieNight } from "../types.ts";
 import { AdminThemeState, describeRotationStart, themeRequest } from "./ThemeAdminPanel.tsx";
+import { useRegisterSheet } from "../openSheets.ts";
 
 interface Slice {
   id: string;
@@ -81,6 +82,7 @@ function sliceColour(i: number, n: number) {
 
 // Full-screen theme wheel, made to be shown on the TV after the last film of a rotation
 export default function ThemeWheel({ nights, onClose, onChanged }: { nights: MovieNight[]; onClose: () => void; onChanged: () => void }) {
+  useRegisterSheet();
   const [state, setState] = useState<AdminThemeState | null>(null);
   const [phase, setPhase] = useState<Phase>("loading");
   const [error, setError] = useState("");

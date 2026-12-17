@@ -12,7 +12,6 @@ import MemoriesList from "./components/MemoriesList.tsx";
 import LastTimeCard from "./components/LastTimeCard.tsx";
 import GroupStatistics from "./components/GroupStatistics.tsx";
 import SelectionAlertModal from "./components/SelectionAlertModal.tsx";
-import RecapAlertModal from "./components/RecapAlertModal.tsx";
 import { Film, Calendar, Compass, BookOpen, Sparkles, Clapperboard, Heart, KeyRound, LogOut, ShieldCheck, User as UserIcon, Home, Mail } from "lucide-react";
 import { motion, AnimatePresence, MotionConfig, useScroll, useSpring } from "motion/react";
 import { getToken, clearSession, getSavedUser, saveUser } from "./auth.ts";
@@ -25,7 +24,7 @@ import PullToRefresh from "./components/PullToRefresh.tsx";
 import AdminView from "./components/AdminView.tsx";
 import RecapPromptCard from "./components/RecapPromptCard.tsx";
 import { BestReviewNudge } from "./components/BestReviewPicks.tsx";
-import FilmPage from "./components/FilmPage.tsx";
+import ClubPages, { ClubPage } from "./components/ClubPages.tsx";
 import MemberPage from "./components/MemberPage.tsx";
 import OfflineNotice from "./components/OfflineNotice.tsx";
 import { CLUB_PALETTE } from "./palette.ts";
@@ -34,6 +33,8 @@ import { themeForNight, spinDue } from "./rotationThemes.ts";
 import ThemeWheel from "./components/ThemeWheel.tsx";
 import SpinReminderCard, { SpinPromptSheet } from "./components/SpinReminderCard.tsx";
 import { ThemeSuggestSheet } from "./components/ThemeSuggestSheet.tsx";
+import Sheet from "./components/Sheet.tsx";
+import { usePromptTurn } from "./openSheets.ts";
 import { Room, useTabRoom } from "./rooms.ts";
 import { toggleReaction } from "./reactions.ts";
 
@@ -45,7 +46,6 @@ export default function App() {
   const [clubUsers, setClubUsers] = useState<User[]>(MOVIE_CLUB_USERS);
   const [showProfileSettings, setShowProfileSettings] = useState<boolean>(false);
   const [newSelectionAlert, setNewSelectionAlert] = useState<MovieNight | null>(null);
-  const [newRecapAlert, setNewRecapAlert] = useState<{ overview: NightOverview; night: MovieNight } | null>(null);
   const [rotationThemes, setRotationThemes] = useState<PublicRotationTheme[]>([]);
   const [wheelOpen, setWheelOpen] = useState(false);
   // James's review of a rotation's last night is in: prompt him to spin for the next rotation
@@ -78,15 +78,17 @@ export default function App() {
   );
 
   // Film and member pages open over the current tab; opening one from another stacks them
-  type Page = { type: "film"; id: string } | { type: "member"; name: string };
-  const [pages, setPages] = useState<Page[]>([]);
-  const openFilm = (id: string) => setPages((prev) => [...prev, { type: "film", id }]);
-  const openMember = (name: string) => setPages((prev) => [...prev, { type: "member", name }]);
+  const [pages, setPages] = useState<ClubPage[]>([]);
+  const openPage = (page: ClubPage) => setPages((prev) => [...prev, page]);
+  const openFilm = (id: string) => openPage({ type: "film", id });
+  // Your own page is the You tab
+  const openMember = (name: string) => (name === currentUser?.name ? setActiveTab("you") : openPage({ type: "member", name }));
   const closePage = useCallback(() => setPages((prev) => prev.slice(0, -1)), []);
+  const closePages = useCallback(() => setPages([]), []);
 
   // App navigation state: 'landing' | 'calendar' | 'feed' | 'admin'
   const [activeTab, setActiveTab] = useState<string>("landing");
-  useTabRoom(({ calendar: "schedule", feed: "memories" } as Record<string, Room>)[currentUser ? activeTab : ""] || "home");
+  useTabRoom(({ calendar: "schedule", feed: "memories", you: "you" } as Record<string, Room>)[currentUser ? activeTab : ""] || "home");
   // Every tab opens at the top, not wherever the last one was scrolled to
   useEffect(() => {
     window.scrollTo({ top: 0 });
@@ -283,8 +285,8 @@ export default function App() {
     }).catch(() => {});
   };
 
-  // Recaps arrive by email and sit on Home, so they only open in a pop-up when a member asks
-  const handleCloseRecap = () => setNewRecapAlert(null);
+  // Pop-ups the site opens by itself take turns, and wait until nothing else is open
+  const promptTurn = usePromptTurn(newSelectionAlert ? `film-${newSelectionAlert.id}` : spinPrompt ? "spin" : null, 600);
 
   const handleLogin = (user: User) => {
     // Resolve dynamic details from the merged list if already fetched
@@ -568,7 +570,7 @@ export default function App() {
     // Immediately pop up the window for the user to read fully and exit out of when done
     const targetNight = nights.find((n) => n.id === movieNightId);
     if (targetNight) {
-      setNewRecapAlert({ overview: createdOverview, night: targetNight });
+      setPages([{ type: "film", id: targetNight.id }]);
     }
   };
 
@@ -679,9 +681,7 @@ export default function App() {
     return <LoginScreen onLoginSuccess={handleLogin} />;
   }
 
-  // Your own page is on top, so the You tab is the one to light up
-  const top = pages[pages.length - 1];
-  const youOpen = top?.type === "member" && top.name.toLowerCase() === currentUser.name.toLowerCase();
+  const youOpen = activeTab === "you";
 
   const meUser = members.find((u) => u.username.toLowerCase() === currentUser.username.toLowerCase());
   const myAvatar = (size: string) => (
@@ -710,14 +710,14 @@ export default function App() {
             })()}
           />
         )}
-        {newSelectionAlert && (
+        {newSelectionAlert && promptTurn && (
           <SelectionAlertModal
             night={newSelectionAlert}
             onAcknowledge={handleAcknowledgeSelection}
           />
         )}
         {wheelOpen && isAdmin && <ThemeWheel nights={nights} onClose={closeWheel} onChanged={fetchSilentData} />}
-        {spinPrompt && !wheelOpen && (
+        {spinPrompt && !newSelectionAlert && promptTurn && (
           <SpinPromptSheet
             finalNight={spinPrompt.finalNight}
             nextStart={spinPrompt.nextStart}
@@ -728,64 +728,33 @@ export default function App() {
           />
         )}
         {suggestOpen && <ThemeSuggestSheet onClose={closeSuggest} />}
-        {newRecapAlert && (
-          <RecapAlertModal
-            overview={newRecapAlert.overview}
-            night={newRecapAlert.night}
-            reviews={openReviews}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {pages.length > 0 && (
+          <ClubPages
+            pages={pages}
+            onOpen={openPage}
+            onBack={closePage}
+            onClose={closePages}
+            nights={nights}
+            reviews={reviews}
+            openReviews={openReviews}
+            sealedNightIds={sealedNightIds}
+            overviews={overviews}
+            members={members}
             currentUser={currentUser}
-            onClose={handleCloseRecap}
+            themeNameFor={(id) => themeForNight(nights, id, rotationThemes)?.name}
+            onAddReview={handleAddReview}
+            onEditReview={handleEditReview}
+            onDeleteReview={handleDeleteReview}
+            onToggleStarReview={handleToggleStarReview}
+            onReact={handleReact}
+            onDeleteOverview={handleDeleteOverview}
             onUpdateOverviewImage={handleUpdateOverviewImage}
             onDeleteOverviewImage={handleDeleteOverviewImage}
           />
         )}
-      </AnimatePresence>
-
-      <AnimatePresence>
-        {(() => {
-          const page = pages[pages.length - 1];
-          if (!page) return null;
-          if (page.type === "film") {
-            const night = nights.find((n) => n.id === page.id && n.movie);
-            if (!night) return null;
-            return (
-              <FilmPage
-                night={night}
-                reviews={reviews}
-                sealed={sealedNightIds.has(night.id)}
-                overviews={overviews}
-                users={members}
-                currentUser={currentUser}
-                canGoBack={pages.length > 1}
-                onClose={closePage}
-                onOpenMember={openMember}
-                onAddReview={handleAddReview}
-                themeName={themeForNight(nights, night.id, rotationThemes)?.name}
-                onEditReview={handleEditReview}
-                onDeleteReview={handleDeleteReview}
-                onToggleStarReview={handleToggleStarReview}
-                onReact={handleReact}
-                onDeleteOverview={handleDeleteOverview}
-                onUpdateOverviewImage={handleUpdateOverviewImage}
-                onDeleteOverviewImage={handleDeleteOverviewImage}
-              />
-            );
-          }
-          const member = members.find((u) => u.name.toLowerCase() === page.name.toLowerCase());
-          if (!member) return null;
-          return (
-            <MemberPage
-              member={member}
-              nights={nights}
-              reviews={openReviews}
-              isSelf={member.username.toLowerCase() === currentUser.username.toLowerCase()}
-              canGoBack={pages.length > 1}
-              onClose={closePage}
-              onOpenFilm={openFilm}
-              onOpenSettings={() => setShowProfileSettings(true)}
-            />
-          );
-        })()}
       </AnimatePresence>
 
       <OfflineNotice />
@@ -816,7 +785,7 @@ export default function App() {
           </nav>
           <button
             type="button"
-            onClick={() => openMember(currentUser.name)}
+            onClick={() => setActiveTab("you")}
             className="flex items-center gap-3 h-11 pl-1 pr-4 rounded-full hover:bg-zinc-900 cursor-pointer"
             aria-label="Your page"
           >
@@ -852,7 +821,7 @@ export default function App() {
             >
               <LogOut className="w-5 h-5" />
             </button>
-            <button type="button" onClick={() => openMember(currentUser.name)} aria-label="Your page" className="cursor-pointer">
+            <button type="button" onClick={() => setActiveTab("you")} aria-label="Your page" className="cursor-pointer">
               {myAvatar("w-11 h-11")}
             </button>
           </div>
@@ -861,21 +830,22 @@ export default function App() {
       </header>
 
       {activeTab === "landing" && pages.length === 0 && <LightsDown nights={nights} />}
-      <PullToRefresh disabled={pages.length > 0 || showProfileSettings || wheelOpen || suggestOpen || !!newSelectionAlert || !!newRecapAlert || confirmSignOut} />
+      <PullToRefresh disabled={pages.length > 0 || showProfileSettings || wheelOpen || suggestOpen || !!newSelectionAlert || confirmSignOut} />
 
-      {confirmSignOut && (
-        <div className="fixed inset-0 z-[60] flex items-end md:items-center justify-center" role="dialog" aria-modal="true" aria-labelledby="sign-out-title">
-          <div className="absolute inset-0 bg-black/80" onClick={() => setConfirmSignOut(false)} />
-          <div className="relative w-full md:max-w-sm bg-zinc-900 border-t md:border border-zinc-800 rounded-t-[28px] md:rounded-3xl px-5 pt-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] flex flex-col gap-4">
-            <h2 id="sign-out-title" className="font-serif text-3xl text-zinc-50">Sign out?</h2>
-            <p className="text-zinc-300">You'll need your password to come back in.</p>
-            <div className="flex flex-col gap-2">
-              <button type="button" onClick={handleLogout} className="min-h-12 rounded-2xl bg-red-700 hover:bg-red-600 text-ticket font-semibold cursor-pointer">Sign out</button>
-              <button type="button" onClick={() => setConfirmSignOut(false)} autoFocus className="min-h-12 rounded-2xl border border-zinc-700 text-zinc-200 font-semibold hover:bg-zinc-800 cursor-pointer">Stay signed in</button>
+      <AnimatePresence>
+        {confirmSignOut && (
+          <Sheet labelledBy="sign-out-title" onClose={() => setConfirmSignOut(false)}>
+            <div className="flex flex-col gap-4">
+              <h2 id="sign-out-title" className="font-serif text-3xl text-zinc-50">Sign out?</h2>
+              <p className="text-zinc-300">You'll need your password to come back in.</p>
+              <div className="flex flex-col gap-2">
+                <button type="button" onClick={handleLogout} className="min-h-12 rounded-2xl bg-red-700 hover:bg-red-600 text-ticket font-semibold cursor-pointer">Sign out</button>
+                <button type="button" onClick={() => setConfirmSignOut(false)} className="min-h-12 rounded-2xl border border-zinc-700 text-zinc-200 font-semibold hover:bg-zinc-800 cursor-pointer">Stay signed in</button>
+              </div>
             </div>
-          </div>
-        </div>
-      )}
+          </Sheet>
+        )}
+      </AnimatePresence>
 
       {/* MOBILE BOTTOM TAB BAR */}
       <nav
@@ -884,7 +854,7 @@ export default function App() {
       >
         {navItems.map((item) => {
           const Icon = item.icon;
-          const on = activeTab === item.id && !youOpen;
+          const on = activeTab === item.id;
           return (
             <button
               key={item.id}
@@ -903,7 +873,7 @@ export default function App() {
         })}
         <button
           type="button"
-          onClick={() => (youOpen ? undefined : openMember(currentUser.name))}
+          onClick={() => setActiveTab("you")}
           aria-current={youOpen ? "page" : undefined}
           className={`flex-1 min-h-14 flex flex-col items-center justify-center gap-1 text-[11px] font-medium cursor-pointer ${youOpen ? "text-amber-500" : "text-zinc-400"}`}
         >
@@ -1011,7 +981,7 @@ export default function App() {
                       onForceStatus={handleForceStatus}
                       users={clubUsers}
                       overviews={overviews}
-                      onOpenRecapModal={(overview, night) => setNewRecapAlert({ overview, night })}
+                      onOpenFilm={openFilm}
                       futureOnly={true}
                       limit={3}
                       onViewFullSchedule={() => setActiveTab("calendar")}
@@ -1052,7 +1022,7 @@ export default function App() {
                     onForceStatus={handleForceStatus}
                     users={clubUsers}
                     overviews={overviews}
-                    onOpenRecapModal={(overview, night) => setNewRecapAlert({ overview, night })}
+                    onOpenFilm={openFilm}
                     futureOnly={false}
                     rotationThemes={rotationThemes}
                   />
@@ -1067,6 +1037,12 @@ export default function App() {
                     currentUser={currentUser}
                     onOpenFilm={openFilm}
                   />
+                )}
+
+                {youOpen && meUser && (
+                  <div className="max-w-3xl mx-auto">
+                    <MemberPage member={meUser} nights={nights} reviews={openReviews} isSelf onOpenFilm={openFilm} onOpenSettings={() => setShowProfileSettings(true)} />
+                  </div>
                 )}
 
                 {activeTab === "admin" && canManageRecaps && (

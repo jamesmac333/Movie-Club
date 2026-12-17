@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { AnimatePresence } from "motion/react";
 import { PenLine } from "lucide-react";
 import { MovieNight, Review, User } from "../types.ts";
+import { draftIdFor, readDraft, saveDraft } from "../reviewDrafts.ts";
 import PaletteStrip from "./PaletteStrip.tsx";
 import ReviewSheet from "./ReviewSheet.tsx";
 import StarInput from "./StarInput.tsx";
@@ -18,7 +19,6 @@ interface JustWatchedCardProps {
 
 // After a movie night, invites members who haven't reviewed it yet to rate it straight from Home
 export default function JustWatchedCard({ nights, reviews, users, currentUser, onAddReview }: JustWatchedCardProps) {
-  const [quickRating, setQuickRating] = useState(0);
   const [sheetOpen, setSheetOpen] = useState(false);
 
   const now = Date.now();
@@ -40,8 +40,11 @@ export default function JustWatchedCard({ nights, reviews, users, currentUser, o
   const hostFirstName = night.selector.split(" ")[0];
   const movie = night.movie!;
 
-  const openSheet = (rating = quickRating) => {
-    setQuickRating(rating);
+  // A rating tapped here joins whatever they'd already started writing
+  const draftId = draftIdFor(currentUser.username, night.id);
+  const draft = readDraft(draftId);
+  const openSheet = (rating?: number) => {
+    if (rating) saveDraft(draftId, { rating, comment: draft?.comment || "" });
     setSheetOpen(true);
   };
 
@@ -79,7 +82,7 @@ export default function JustWatchedCard({ nights, reviews, users, currentUser, o
 
       <div className="px-5 pt-4 md:px-0">
         <p id="quick-rate" className="text-sm font-semibold text-zinc-400 mb-1">Tap to rate</p>
-        <StarInput value={quickRating} onChange={(rating) => openSheet(rating)} label={`Rate ${movie.title}`} size="lg" />
+        <StarInput value={draft?.rating || 0} onChange={(rating) => openSheet(rating)} label={`Rate ${movie.title}`} size="lg" />
       </div>
 
       <div className="px-5 pt-3 pb-5 md:px-0 flex flex-col gap-3">
@@ -89,7 +92,7 @@ export default function JustWatchedCard({ nights, reviews, users, currentUser, o
           className="min-h-14 rounded-2xl bg-red-700 hover:bg-red-600 text-ticket font-semibold text-lg flex items-center justify-center gap-2 cursor-pointer"
         >
           <PenLine className="w-5 h-5" />
-          Write your review
+          {draft?.comment ? "Finish your review" : "Write your review"}
         </button>
         <div className="flex items-center gap-3">
           {reviewers.length > 0 && (
@@ -115,7 +118,7 @@ export default function JustWatchedCard({ nights, reviews, users, currentUser, o
         {sheetOpen && (
           <ReviewSheet
             night={night}
-            initialRating={quickRating}
+            draftId={draftId}
             onClose={() => setSheetOpen(false)}
             onSubmit={(rating, comment) => onAddReview(night.id, currentUser.name, rating, comment)}
           />
