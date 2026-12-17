@@ -141,7 +141,7 @@ export default function GroupStatistics({ nights, reviews, users = [], onOpenMem
         </div>
       )}
 
-      <div className="bg-amber-950 border border-amber-800 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="bg-amber-950 border border-amber-800 rounded-2xl p-5 flex flex-col sm:flex-row lg:flex-col sm:items-center lg:items-start justify-between gap-4">
         <div className="flex items-center gap-3">
           <Trophy className="w-6 h-6 text-amber-500 shrink-0" aria-hidden="true" />
           <div>
@@ -151,7 +151,7 @@ export default function GroupStatistics({ nights, reviews, users = [], onOpenMem
         </div>
         {maxStarredCount > 0 && bestReviewers.length > 0 ? (
           <div className="flex items-center gap-3">
-            <div className="flex -space-x-2">
+            <div className="flex -space-x-2 shrink-0">
               {bestReviewers.map((reviewer) => {
                 const avatar = getReviewerAvatar(reviewer);
                 return avatar ? (

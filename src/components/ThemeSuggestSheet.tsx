@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Lightbulb, Send, X } from "lucide-react";
+import { Send, X } from "lucide-react";
 import { ThemeSuggestion } from "../types.ts";
 
 // Members suggest rotation themes here; the admins decide which go on the wheel
@@ -105,18 +105,3 @@ export function ThemeSuggestSheet({ onClose }: { onClose: () => void }) {
   );
 }
 
-// A small card on Home that opens the suggestion sheet
-export default function ThemeSuggestCard({ onOpen }: { onOpen: () => void }) {
-  return (
-    <section aria-labelledby="suggest-theme" className="bg-zinc-900 border border-zinc-800 rounded-3xl p-5 flex flex-col sm:flex-row sm:items-center gap-4">
-      <Lightbulb className="w-6 h-6 text-amber-500 shrink-0" aria-hidden="true" />
-      <div className="flex-1 min-w-0">
-        <h2 id="suggest-theme" className="font-serif text-2xl text-zinc-50">Got a theme idea?</h2>
-        <p className="text-sm text-zinc-400">Suggest one for a future rotation and it could end up on the wheel.</p>
-      </div>
-      <button type="button" onClick={onOpen} className="min-h-12 px-5 rounded-2xl border border-amber-500/40 text-amber-500 hover:bg-amber-500/10 font-semibold cursor-pointer">
-        Suggest a theme
-      </button>
-    </section>
-  );
-}

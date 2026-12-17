@@ -3,12 +3,14 @@ import { createPortal } from "react-dom";
 import { motion } from "motion/react";
 import { ChevronLeft, X } from "lucide-react";
 import { User } from "../types.ts";
+import { Room, useOverlayRoom } from "../rooms.ts";
 import { WithGapBadge } from "./GapBadge.tsx";
 import { StarRow } from "./Motion.tsx";
 
 // A full-screen page that slides over the app, used for film pages and member pages.
 // Opening one from another stacks them, so the button goes back to the previous page.
-export function OverlayPage({ label, canGoBack, onClose, children }: { label: string; canGoBack: boolean; onClose: () => void; children: React.ReactNode }) {
+export function OverlayPage({ label, room, canGoBack, onClose, footer, children }: { label: string; room: Room; canGoBack: boolean; onClose: () => void; footer?: React.ReactNode; children: React.ReactNode }) {
+  useOverlayRoom(room);
   useEffect(() => {
     const previous = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -39,7 +41,13 @@ export function OverlayPage({ label, canGoBack, onClose, children }: { label: st
           </button>
         </div>
       </div>
-      <div className="max-w-3xl mx-auto px-4 sm:px-6 pt-4 pb-[max(3rem,env(safe-area-inset-bottom))]">{children}</div>
+      <div className={`max-w-3xl mx-auto px-4 sm:px-6 pt-4 ${footer ? "pb-8" : "pb-[max(3rem,env(safe-area-inset-bottom))]"}`}>{children}</div>
+      {/* The page's main button, always in reach */}
+      {footer && (
+        <div className="sticky bottom-0 z-10 bg-ink-deep/95 backdrop-blur-md border-t border-zinc-800 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+          <div className="max-w-3xl mx-auto sm:px-2">{footer}</div>
+        </div>
+      )}
     </motion.div>,
     document.body
   );

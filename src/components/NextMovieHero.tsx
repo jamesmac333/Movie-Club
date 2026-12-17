@@ -1,8 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { MovieNight, User, MOVIE_CLUB_USERS, PublicRotationTheme } from "../types.ts";
-import { Film, Clock, Search, Calendar, Sparkles, AlertCircle, RefreshCw, RotateCcw, Play, ExternalLink, Share2, Undo2 } from "lucide-react";
+import { Film, Search, Sparkles, AlertCircle, RefreshCw, Play, Undo2 } from "lucide-react";
 import { themeForNight } from "../rotationThemes.ts";
-import ThemeBadge from "./ThemeBadge.tsx";
 import { motion } from "motion/react";
 import PaletteStrip from "./PaletteStrip.tsx";
 import { FlipText } from "./Motion.tsx";
@@ -16,15 +15,12 @@ interface NextMovieHeroProps {
   currentUser: User | null;
   onChooseMovie: (id: string, title: string, selector: string) => Promise<void>;
   onResetMovie: (id: string) => Promise<void>;
-  onSendBack?: (id: string, note: string) => Promise<void>;
   rotationThemes?: PublicRotationTheme[];
   users?: User[];
 }
 
-export default function NextMovieHero({ nights, currentUser, onChooseMovie, onResetMovie, onSendBack, rotationThemes = [], users = MOVIE_CLUB_USERS }: NextMovieHeroProps) {
-  const [sendingBack, setSendingBack] = useState(false);
-  const [sendBackNote, setSendBackNote] = useState("");
-  const [sendBackBusy, setSendBackBusy] = useState(false);
+export default function NextMovieHero({ nights, currentUser, onChooseMovie, onResetMovie, rotationThemes = [], users = MOVIE_CLUB_USERS }: NextMovieHeroProps) {
+  const [showPlot, setShowPlot] = useState(false);
   const [movieInput, setMovieInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [loadingReset, setLoadingReset] = useState(false);
@@ -141,23 +137,6 @@ export default function NextMovieHero({ nights, currentUser, onChooseMovie, onRe
     }
   };
 
-  const handleSendBack = async () => {
-    if (!onSendBack) return;
-    setError("");
-    setSuccess("");
-    setSendBackBusy(true);
-    try {
-      await onSendBack(nextNight.id, sendBackNote.trim());
-      setSendingBack(false);
-      setSendBackNote("");
-      setSuccess(`Sent back. ${nextNight.selector.split(" ")[0]} will see it next time they open the site.`);
-    } catch (e: any) {
-      setError(e.message || "Couldn't send the pick back.");
-    } finally {
-      setSendBackBusy(false);
-    }
-  };
-
   if (!nextNight) {
     return (
       <div className="bg-zinc-950 border border-zinc-900 rounded-2xl p-10 text-center">
@@ -172,8 +151,8 @@ export default function NextMovieHero({ nights, currentUser, onChooseMovie, onRe
   const sentBack = !hasMovie && nextNight.sentBack && (isNextSelector || isAdmin) ? nextNight.sentBack : null;
 
   const eventDate = new Date(nextNight.date);
-  const shortDate = eventDate.toLocaleDateString("en-NZ", { weekday: "short", day: "numeric", month: "short" });
-  const shortTime = eventDate.toLocaleTimeString("en-NZ", { hour: "numeric", minute: "2-digit", hour12: true });
+  const shortDate = eventDate.toLocaleDateString("en-NZ", { weekday: "short", day: "numeric", month: "short" }).replace(",", "");
+  const shortTime = eventDate.toLocaleTimeString("en-NZ", { hour: "numeric", minute: "2-digit", hour12: true }).replace(":00", "");
   const hostFirstName = nextNight.selector.split(" ")[0];
   // Counts down in bigger steps when it's far off, and turns over like a flip clock as it changes
   const totalHours = timeLeft.days * 24 + timeLeft.hours;
@@ -186,6 +165,13 @@ export default function NextMovieHero({ nights, currentUser, onChooseMovie, onRe
     : "now";
   // 7 pm on the night: the card becomes a lit marquee
   const showing = hasMovie && !!showingNow([nextNight]);
+
+  const hostPhoto = selectorUser?.avatarUrl ? (
+    <img src={selectorUser.avatarUrl} alt="" className="w-8 h-8 shrink-0 rounded-full object-cover" referrerPolicy="no-referrer" />
+  ) : (
+    <span aria-hidden="true" className="w-8 h-8 shrink-0 rounded-full bg-red-800 text-ticket text-xs font-semibold flex items-center justify-center">{hostFirstName.slice(0, 2).toUpperCase()}</span>
+  );
+  const quiet = "min-h-11 text-sm font-medium text-zinc-400 hover:text-zinc-100 cursor-pointer";
 
   return (
     <motion.section
@@ -220,12 +206,12 @@ export default function NextMovieHero({ nights, currentUser, onChooseMovie, onRe
         </div>
       ) : (
         <div className="flex items-baseline justify-between gap-3 px-5 sm:px-8 pt-5 sm:pt-7">
-          <p className="slate text-amber-500">Now showing · <FlipText text={countdownLabel} /></p>
-          <p className="text-sm text-zinc-400">{shortDate} · {shortTime}</p>
+          <p className="slate text-amber-500 whitespace-nowrap">Now showing · <FlipText text={countdownLabel} /></p>
+          <p className="text-sm text-zinc-100 font-medium whitespace-nowrap">{shortDate}, {shortTime}</p>
         </div>
       )}
 
-      <div className="grid grid-cols-1 md:grid-cols-[minmax(0,340px)_minmax(0,1fr)] gap-6 md:gap-10 p-4 sm:p-8 md:items-center">
+      <div className="grid grid-cols-1 md:grid-cols-[minmax(0,340px)_minmax(0,1fr)] gap-4 md:gap-10 p-4 pb-3 sm:p-8 md:items-center">
         {/* Poster: the feature of the card */}
         <div className="flex flex-col gap-3">
           {hasMovie && nextNight.movie!.posterUrl ? (
@@ -266,26 +252,24 @@ export default function NextMovieHero({ nights, currentUser, onChooseMovie, onRe
           <PaletteStrip posterUrl={hasMovie ? nextNight.movie!.posterUrl : null} className="h-2 rounded" />
         </div>
 
-        <div className="flex flex-col gap-4 min-w-0">
+        <div className="flex flex-col gap-3 md:gap-4 min-w-0">
           {hasMovie ? (
             <>
-              <h1 className="font-serif text-4xl sm:text-5xl lg:text-7xl leading-[0.95] text-zinc-50 break-words">
+              <h1 className="font-serif text-3xl sm:text-5xl lg:text-7xl leading-[1.05] lg:leading-[0.95] text-zinc-50 break-words">
                 {nextNight.movie!.title}
               </h1>
-              <p className="text-sm sm:text-base text-zinc-400">
-                {[nextNight.movie!.year, nextNight.movie!.rating, nextNight.movie!.runtime ? `${Math.floor(nextNight.movie!.runtime / 60)}h ${nextNight.movie!.runtime % 60}m` : null, nextNight.movie!.genre].filter(Boolean).join(" · ")}
+              {/* Two lines say it all: what it is, and whose night it is */}
+              <p className="text-[15px] sm:text-base text-zinc-300">
+                {[nextNight.movie!.year, nextNight.movie!.rating, nextNight.movie!.runtime ? `${Math.floor(nextNight.movie!.runtime / 60)}h ${nextNight.movie!.runtime % 60}m` : null].filter(Boolean).join(" · ")}
               </p>
-              {theme && <ThemeBadge name={theme.name} number={theme.number} className="self-start" />}
-              {nextNight.movie!.director && <p className="slate text-zinc-300">A film by {nextNight.movie!.director}</p>}
-              {nextNight.movie!.overview && (
-                <>
-                  <p className="hidden md:block text-base leading-relaxed text-zinc-300 max-w-xl">{nextNight.movie!.overview}</p>
-                  <details className="md:hidden">
-                    <summary className="cursor-pointer text-sm font-medium text-zinc-200 py-2">Plot summary</summary>
-                    <p className="text-sm leading-relaxed text-zinc-300">{nextNight.movie!.overview}</p>
-                  </details>
-                </>
-              )}
+              <div className="flex items-center gap-2.5">
+                {hostPhoto}
+                <p className="min-w-0 text-[15px] sm:text-base leading-snug text-zinc-300">
+                  <span className="font-semibold text-zinc-100">{hostFirstName}'s pick</span>
+                  {theme && <> for <span className="text-amber-500">{theme.name}</span></>}
+                </p>
+              </div>
+              {nextNight.movie!.overview && <p className="hidden md:block text-base leading-relaxed text-zinc-300 max-w-xl">{nextNight.movie!.overview}</p>}
             </>
           ) : (
             <>
@@ -316,14 +300,12 @@ export default function NextMovieHero({ nights, currentUser, onChooseMovie, onRe
             </div>
           )}
 
-          <div className="flex items-center gap-3">
-            {selectorUser?.avatarUrl ? (
-              <img src={selectorUser.avatarUrl} alt="" className="w-9 h-9 rounded-full object-cover border border-amber-500/60" referrerPolicy="no-referrer" />
-            ) : (
-              <span className="w-9 h-9 rounded-full bg-red-800 text-ticket text-xs font-semibold flex items-center justify-center">{hostFirstName.slice(0, 2).toUpperCase()}</span>
-            )}
-            <span className="text-sm text-zinc-200">{hasMovie ? `${hostFirstName}'s pick` : `${hostFirstName} is hosting`}</span>
-          </div>
+          {!hasMovie && (
+            <div className="flex items-center gap-2.5">
+              {hostPhoto}
+              <span className="text-[15px] text-zinc-200">{hostFirstName} is hosting</span>
+            </div>
+          )}
 
           {/* Host or admin: choose the film */}
           {!hasMovie && canSelect && (
@@ -362,65 +344,43 @@ export default function NextMovieHero({ nights, currentUser, onChooseMovie, onRe
         </div>
       </div>
 
-      {/* Ticket stub */}
+      {/* Ticket stub: the two things to do */}
       <div className="ticket-tear" aria-hidden="true"><span /></div>
-      <div className="px-5 sm:px-8 pb-5 sm:pb-7 pt-2 flex flex-col gap-4">
-        <p className="slate text-zinc-400">Admit one · {shortDate} · {shortTime} · {hostFirstName} hosts</p>
-        <div className="flex flex-wrap gap-3">
-          <AddToCalendarButton className="flex-1 sm:flex-none" />
+      <div className="px-4 sm:px-8 pb-3 sm:pb-6 pt-2 flex flex-col gap-1">
+        <div className="flex gap-2.5">
+          <AddToCalendarButton className="flex-[1.5] sm:flex-none !px-3 sm:!px-5 whitespace-nowrap" />
           {hasMovie && nextNight.movie!.trailerUrl && (
             <a
               href={nextNight.movie!.trailerUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="min-h-12 px-5 rounded-2xl border border-zinc-700 hover:border-amber-500 text-zinc-100 font-medium flex items-center justify-center gap-2"
+              className="flex-1 sm:flex-none min-h-12 px-4 rounded-2xl border border-zinc-600 hover:border-amber-500 text-zinc-100 font-medium flex items-center justify-center gap-2"
             >
               <Play className="w-4 h-4 fill-current" />
               Trailer
             </a>
           )}
-          {hasMovie && canReset && (
-            <button
-              type="button"
-              onClick={handleResetMovieSelection}
-              disabled={loadingReset}
-              className={`min-h-12 px-4 rounded-2xl text-sm font-medium flex items-center gap-2 cursor-pointer disabled:opacity-50 ${
-                confirmReset ? "bg-red-700 text-ticket" : "text-zinc-400 hover:text-amber-500"
-              }`}
-            >
-              <RotateCcw className={`w-4 h-4 ${loadingReset ? "animate-spin" : ""}`} />
-              {loadingReset ? "Clearing…" : confirmReset ? "Tap again to clear the pick" : "Change the pick"}
-            </button>
-          )}
-          {hasMovie && isAdmin && theme && onSendBack && !sendingBack && (
-            <button
-              type="button"
-              onClick={() => setSendingBack(true)}
-              className="min-h-12 px-4 rounded-2xl text-sm font-medium flex items-center gap-2 text-zinc-400 hover:text-red-300 cursor-pointer"
-            >
-              <Undo2 className="w-4 h-4" />
-              Doesn't fit the theme
-            </button>
-          )}
         </div>
-        {sendingBack && (
-          <div className="bg-zinc-950/60 border border-red-900 rounded-2xl p-4 flex flex-col gap-3 max-w-xl">
-            <p className="text-sm text-zinc-200">Send <span className="font-semibold">{nextNight.movie?.title}</span> back to {hostFirstName}? It's cleared and they're asked to pick another film that fits "{theme?.name}".</p>
-            <label htmlFor="send-back-note" className="sr-only">Note for {hostFirstName}</label>
-            <input
-              id="send-back-note"
-              value={sendBackNote}
-              onChange={(e) => setSendBackNote(e.target.value)}
-              maxLength={300}
-              placeholder={`Note for ${hostFirstName} (optional)`}
-              className="h-12 bg-zinc-950 border border-zinc-700 rounded-xl px-4 text-base text-zinc-100 placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-amber-500"
-            />
-            <div className="flex gap-2">
-              <button type="button" onClick={handleSendBack} disabled={sendBackBusy} className="flex-1 min-h-12 rounded-xl bg-red-700 hover:bg-red-600 disabled:opacity-60 text-ticket font-semibold cursor-pointer">
-                {sendBackBusy ? "Sending back…" : "Send it back"}
+        {hasMovie && (
+          <div className="flex flex-wrap items-center justify-between gap-x-4">
+            {nextNight.movie!.overview && (
+              <button type="button" aria-expanded={showPlot} onClick={() => setShowPlot(!showPlot)} className={`${quiet} md:hidden`}>
+                {showPlot ? "Hide the plot" : "What's it about?"}
               </button>
-              <button type="button" onClick={() => setSendingBack(false)} disabled={sendBackBusy} className="flex-1 min-h-12 rounded-xl border border-zinc-700 text-zinc-300 font-semibold cursor-pointer">Cancel</button>
-            </div>
+            )}
+            {canReset && (
+              <button type="button" onClick={handleResetMovieSelection} disabled={loadingReset} className={`${quiet} disabled:opacity-50 ${confirmReset ? "!text-red-300" : ""}`}>
+                {loadingReset ? "Clearing…" : confirmReset ? "Tap again to clear it" : "Change the pick"}
+              </button>
+            )}
+            {showPlot && nextNight.movie!.overview && (
+              <p className="md:hidden basis-full order-last pb-2 text-base leading-relaxed text-zinc-300">
+                {nextNight.movie!.overview}
+                {(nextNight.movie!.genre || nextNight.movie!.director) && (
+                  <span className="block mt-2 text-sm text-zinc-400">{[nextNight.movie!.genre, nextNight.movie!.director && `directed by ${nextNight.movie!.director}`].filter(Boolean).join(", ")}</span>
+                )}
+              </p>
+            )}
           </div>
         )}
         {hasMovie && (error || success) && (

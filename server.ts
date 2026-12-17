@@ -33,6 +33,8 @@ class DateClashError extends Error {
   }
 }
 import { themeForNight } from "./src/rotationThemes.ts";
+import { isReaction, toggleReaction } from "./src/reactions.ts";
+import { getSealedNightIds } from "./src/reviewSeal.ts";
 
 // Public address of the site, used for links and images in club emails
 const SITE_URL = process.env.APP_URL || "https://www.movieclub.co.nz";
@@ -849,6 +851,33 @@ async function startServer() {
       });
     } catch (error) {
       res.status(500).json({ error: "Failed to update review star status" });
+    }
+  });
+
+  // React to someone else's review, or take the reaction back. Always as the signed-in member.
+  app.put("/api/reviews/:id/reactions", async (req, res) => {
+    const member = req.authUser;
+    const { emoji } = req.body;
+    if (!member) return res.status(401).json({ error: "Please sign in again." });
+    if (!isReaction(emoji)) return res.status(400).json({ error: "That isn't one of the club's reactions." });
+
+    try {
+      const result = await mutateDb(async (db) => {
+        const review = db.reviews.find((r) => r.id === req.params.id);
+        if (!review) throw new Error("NOT_FOUND");
+        if (review.user.trim().toLowerCase() === member.name.trim().toLowerCase()) throw new Error("OWN_REVIEW");
+        // Reviews stay hidden until you've posted yours, so there's nothing to react to yet
+        if (getSealedNightIds(db.nights, db.reviews, member.name).has(review.movieNightId)) throw new Error("SEALED");
+        review.reactions = toggleReaction(review.reactions, emoji, member.username);
+        return { review, reviews: [...db.reviews] };
+      });
+      res.json(result);
+    } catch (error: any) {
+      if (error?.message === "NOT_FOUND") return res.status(404).json({ error: "Review not found" });
+      if (error?.message === "OWN_REVIEW") return res.status(403).json({ error: "You can't react to your own review." });
+      if (error?.message === "SEALED") return res.status(403).json({ error: "Post your review first." });
+      console.error("Failed to save reaction:", error);
+      res.status(500).json({ error: "Couldn't save your reaction." });
     }
   });
 

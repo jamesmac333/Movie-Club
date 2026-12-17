@@ -23,6 +23,12 @@ export function watchedFilms<N extends NightLike>(nights: N[]): N[] {
   return nights.filter((n) => n.status === "watched" && n.movie).sort(byDate);
 }
 
+// A night belongs in Memories once it has been watched, or its start time has passed.
+// A film picked for an upcoming night doesn't count yet.
+export function hasHappened(night: NightLike, now = Date.now()): boolean {
+  return !!night.movie && (night.status === "watched" || new Date(night.date).getTime() <= now);
+}
+
 // Everyone's ratings for one night, highest first, with the average and who liked it most and least
 export function filmRatings<R extends ReviewLike>(reviews: R[], nightId: string) {
   const ratings = reviews.filter((r) => r.movieNightId === nightId).sort((a, b) => b.rating - a.rating);
