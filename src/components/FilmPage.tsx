@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Lock, PenLine, Play } from "lucide-react";
 import { MovieNight, Review, NightOverview, User, isAuthenticGatheringPhoto, isBeforeDataLoss } from "../types.ts";
+import GatheringPhoto from "./GatheringPhoto.tsx";
 import { filmRatings } from "../clubStats.ts";
 import PaletteStrip from "./PaletteStrip.tsx";
 import ThemeBadge from "./ThemeBadge.tsx";
@@ -178,7 +179,9 @@ export default function FilmPage({ night, reviews, sealed, overviews, users, cur
           <p className="slate text-zinc-400">Ash's recap</p>
           <h2 id="film-recap" className="font-serif text-3xl text-zinc-50 mt-1">{overview.title}</h2>
           {isAuthenticGatheringPhoto(overview.imageUrl) && (
-            <img src={overview.imageUrl} alt="The night" className="mt-4 w-full rounded-2xl border border-zinc-800 object-cover max-h-[28rem]" />
+            <div className="mt-4 rounded-2xl overflow-hidden border border-zinc-800">
+              <GatheringPhoto src={overview.imageUrl!} alt="The night" />
+            </div>
           )}
           <p className="mt-4 text-zinc-300 leading-relaxed whitespace-pre-line">{overview.content}</p>
         </section>
