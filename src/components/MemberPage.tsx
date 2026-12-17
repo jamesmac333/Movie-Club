@@ -6,6 +6,7 @@ import { Avatar, OverlayPage, Stars } from "./OverlayPage.tsx";
 import GapBadge from "./GapBadge.tsx";
 
 interface MemberPageProps {
+  key?: string;
   member: User;
   nights: MovieNight[];
   reviews: Review[];

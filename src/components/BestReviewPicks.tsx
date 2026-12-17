@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
-import { AnimatePresence, motion } from "motion/react";
-import { Award, ChevronRight, Loader2, Star, X } from "lucide-react";
+import { AnimatePresence } from "motion/react";
+import { Award, ChevronRight, Loader2, Star } from "lucide-react";
+import Sheet from "./Sheet.tsx";
 import { MovieNight, Review, User } from "../types.ts";
 import { bestReviewStatus } from "../clubStats.ts";
 import { Avatar } from "./OverlayPage.tsx";
@@ -39,27 +40,11 @@ function PickSheet({ status, members, onToggleStar, onClose }: { status: Status;
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center">
-      <motion.div className="absolute inset-0 bg-black/80" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} />
-      <motion.div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="pick-sheet-title"
-        initial={{ y: 60, opacity: 0 }}
-        animate={{ y: 0, opacity: 1 }}
-        exit={{ y: 60, opacity: 0 }}
-        transition={{ duration: 0.25 }}
-        className="relative w-full md:max-w-lg bg-zinc-900 border-t md:border border-zinc-800 rounded-t-[28px] md:rounded-3xl px-5 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] flex flex-col gap-4 max-h-[92dvh] overflow-y-auto"
-      >
-        <div className="mx-auto w-10 h-1.5 rounded-full bg-zinc-700 md:hidden" aria-hidden="true" />
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <p className="text-sm text-zinc-400">{shortDate(night.date)} · {night.selector.split(" ")[0]} chose this film</p>
-            <h2 id="pick-sheet-title" className="font-serif text-3xl text-zinc-50 leading-tight break-words">Best review of {night.movie?.title}</h2>
-          </div>
-          <button type="button" onClick={onClose} aria-label="Close" className="w-11 h-11 -mr-2 rounded-full flex items-center justify-center text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800 cursor-pointer shrink-0">
-            <X className="w-5 h-5" />
-          </button>
+    <Sheet labelledBy="pick-sheet-title" onClose={onClose}>
+      <div className="flex flex-col gap-4">
+        <div className="min-w-0">
+          <p className="text-sm text-zinc-400">{shortDate(night.date)} · {night.selector.split(" ")[0]} chose this film</p>
+          <h2 id="pick-sheet-title" className="font-serif text-3xl text-zinc-50 leading-tight break-words">Best review of {night.movie?.title}</h2>
         </div>
 
         <ul className="flex flex-col gap-3">
@@ -91,8 +76,8 @@ function PickSheet({ status, members, onToggleStar, onClose }: { status: Status;
           })}
         </ul>
         {error && <p role="alert" className="text-sm text-red-400">{error}</p>}
-      </motion.div>
-    </div>
+      </div>
+    </Sheet>
   );
 }
 

@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { User, MOVIE_CLUB_USERS } from "../types.ts";
-import { Lock, KeyRound, Check, AlertCircle, Eye, EyeOff, Upload, Camera, X } from "lucide-react";
+import { Lock, Check, AlertCircle, Eye, EyeOff, Upload, Camera } from "lucide-react";
+import Sheet from "./Sheet.tsx";
 import { compressAvatar } from "../compressAvatar.ts";
 
 interface UserProfileModalProps {
@@ -191,40 +192,14 @@ export default function UserProfileModal({ currentUser, onClose, users = MOVIE_C
   };
 
   return (
-    <div 
-      className="fixed inset-0 bg-black/90 backdrop-blur-md flex items-center justify-center p-4 z-50 cursor-pointer overscroll-contain"
-      onClick={onClose}
-    >
-      <div 
-        className="relative bg-[#0d0d0d] border border-zinc-800 rounded-2xl w-full max-w-md max-h-[90dvh] sm:max-h-[85dvh] overflow-hidden shadow-2xl flex flex-col cursor-default overscroll-contain"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Header */}
-        <div className="bg-zinc-900 px-6 py-4 border-b border-zinc-800/60 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div className="p-2 bg-amber-500/10 rounded-lg text-amber-500">
-              <KeyRound className="w-5 h-5" />
-            </div>
-            <div>
-              <h3 className="font-serif font-bold text-lg text-zinc-100">
-                Profile & settings
-              </h3>
-              <p className="text-xs uppercase tracking-wider text-zinc-500">
-                Your photo and password
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="p-1.5 hover:bg-zinc-800 text-zinc-500 hover:text-zinc-200 rounded-lg transition-colors cursor-pointer"
-            aria-label="Close settings"
-          >
-            <X className="w-5 h-5" />
-          </button>
+    <Sheet labelledBy="profile-title" room="you" onClose={onClose}>
+      <div className="flex flex-col gap-5">
+        <div>
+          <h2 id="profile-title" className="font-serif text-2xl text-zinc-50">Profile and settings</h2>
+          <p className="text-sm text-zinc-400">Your photo and password</p>
         </div>
 
-        <div className="p-6 flex-1 overflow-y-auto overscroll-contain">
+        <div>
           {/* Feedback messages */}
           {successMsg && (
             <div className="mb-4 bg-emerald-950/20 border border-emerald-900/40 text-emerald-400 p-3.5 rounded-lg text-xs flex items-center gap-2.5 animate-fadeIn">
@@ -504,18 +479,7 @@ export default function UserProfileModal({ currentUser, onClose, users = MOVIE_C
             </div>
           </div>
         </div>
-
-        {/* Footer actions */}
-        <div className="p-4 bg-zinc-950 border-t border-zinc-900/60 flex justify-end">
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-4 py-2 bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-400 text-xs font-bold uppercase tracking-wider rounded-lg transition-colors cursor-pointer"
-          >
-            Close Settings
-          </button>
-        </div>
       </div>
-    </div>
+    </Sheet>
   );
 }

@@ -182,7 +182,7 @@ body {
   each one has an edge. rooms.ts sets data-room as members move around.
 */
 /* Home and Admin: teal */
-:root[data-room="home"] {
+[data-room="home"] {
   --color-zinc-950: #121a1a;
   --color-ink: #121a1a;
   --color-ink-deep: #0e1515;
@@ -201,7 +201,7 @@ body {
   --color-amber-500: #e3be8a;
 }
 /* Schedule: blue */
-:root[data-room="schedule"] {
+[data-room="schedule"] {
   --color-zinc-950: #0f1b22;
   --color-ink: #0f1b22;
   --color-ink-deep: #0b151b;
@@ -220,7 +220,7 @@ body {
   --color-amber-500: #a5cfde;
 }
 /* Memories: brown */
-:root[data-room="memories"] {
+[data-room="memories"] {
   --color-zinc-950: #1b100a;
   --color-ink: #1b100a;
   --color-ink-deep: #150c07;
@@ -239,7 +239,7 @@ body {
   --color-amber-500: #f0b48f;
 }
 /* Member pages: green */
-:root[data-room="you"] {
+[data-room="you"] {
   --color-zinc-950: #141a11;
   --color-ink: #141a11;
   --color-ink-deep: #0f140d;
@@ -258,7 +258,7 @@ body {
   --color-amber-500: #c5d3a3;
 }
 /* Film pages: deep blue */
-:root[data-room="film"] {
+[data-room="film"] {
   --color-zinc-950: #0c1823;
   --color-ink: #0c1823;
   --color-ink-deep: #08121b;

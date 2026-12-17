@@ -19,6 +19,8 @@ import {
   Disc3,
   ShieldCheck 
 } from "lucide-react";
+import { AnimatePresence } from "motion/react";
+import Sheet from "./Sheet.tsx";
 
 interface EdmAdminManagerProps {
   currentUser: User;
@@ -437,44 +439,15 @@ export default function EdmAdminManager({ currentUser }: EdmAdminManagerProps) {
         </div>
       </div>
 
-      {/* HTML Modal Preview */}
-      {previewHtml && (
-        <div 
-          className="fixed inset-0 z-50 bg-black/90 backdrop-blur-md flex items-center justify-center p-4 cursor-pointer"
-          onClick={() => setPreviewHtml(null)}
-        >
-          <div 
-            className="bg-[#182221] border border-amber-500/40 rounded-2xl w-full max-w-2xl max-h-[85vh] flex flex-col overflow-hidden shadow-2xl cursor-default"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="p-4 bg-zinc-900 border-b border-zinc-800 flex items-center justify-between">
-              <div>
-                <span className="text-xs font-mono text-amber-500 uppercase tracking-widest font-bold">
-                  Email preview
-                </span>
-                <h4 className="font-bold text-zinc-100 text-sm truncate max-w-md">
-                  {previewTitle}
-                </h4>
-              </div>
-              <button
-                type="button"
-                onClick={() => setPreviewHtml(null)}
-                className="p-1.5 text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800 rounded-lg cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <div className="flex-1 overflow-y-auto bg-[#080808] p-2">
-              <iframe
-                title="Email preview"
-                srcDoc={previewHtml}
-                className="w-full h-[600px] border-0 rounded-xl"
-                sandbox="allow-same-origin"
-              />
-            </div>
-          </div>
-        </div>
-      )}
+      {/* Email preview */}
+      <AnimatePresence>
+        {previewHtml && (
+          <Sheet label={`Email preview: ${previewTitle}`} onClose={() => setPreviewHtml(null)} tall wide>
+            <h4 className="pb-3 font-semibold text-zinc-100">{previewTitle}</h4>
+            <iframe title="Email preview" srcDoc={previewHtml} className="w-full h-[600px] border-0 rounded-xl" sandbox="allow-same-origin" />
+          </Sheet>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

@@ -1,9 +1,9 @@
-import React, { useEffect, useState, useRef } from "react";
+import React, { useState, useRef } from "react";
 import { MovieNight, NightOverview, Review, User, isAuthenticGatheringPhoto } from "../types.ts";
 import GatheringPhoto from "./GatheringPhoto.tsx";
-import { motion } from "motion/react";
 import PaletteStrip from "./PaletteStrip.tsx";
-import { BookOpen, Sparkles, X, Calendar, User as UserIcon, Film, Clock, Star, Camera, Quote, Award, Trophy, Upload, Loader2, Trash2 } from "lucide-react";
+import { Camera, Upload, Loader2, Trash2 } from "lucide-react";
+import Sheet from "./Sheet.tsx";
 
 interface RecapAlertModalProps {
   overview: NightOverview;
@@ -142,17 +142,6 @@ export default function RecapAlertModal({
       ? [...quotable].sort((a, b) => b.rating - a.rating || new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())[0]
       : null);
 
-  // Keyboard escape key support
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        onClose(overview.id);
-      }
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [overview.id, onClose]);
-
   const formatNZTDate = (dateStr: string) => {
     try {
       const d = new Date(dateStr);
@@ -171,34 +160,7 @@ export default function RecapAlertModal({
   const hostFirstName = night.selector.split(" ")[0];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-6 overscroll-contain">
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        className="fixed inset-0 bg-black/90 backdrop-blur-sm"
-        onClick={() => onClose(overview.id)}
-      />
-
-      <motion.article
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="recap-title"
-        initial={{ y: 40, opacity: 0 }}
-        animate={{ y: 0, opacity: 1 }}
-        exit={{ y: 30, opacity: 0 }}
-        transition={{ duration: 0.25 }}
-        className="relative w-full sm:max-w-2xl max-h-[94dvh] overflow-y-auto overscroll-contain bg-zinc-900 border border-zinc-800 rounded-t-[28px] sm:rounded-3xl"
-      >
-        <button
-          type="button"
-          onClick={() => onClose(overview.id)}
-          aria-label="Close"
-          className="absolute top-3 right-3 z-10 w-11 h-11 rounded-full bg-black/70 text-zinc-100 flex items-center justify-center cursor-pointer"
-        >
-          <X className="w-5 h-5" />
-        </button>
-
+    <Sheet labelledBy="recap-title" onClose={() => onClose(overview.id)} flush>
         {/* Gathering photo, or a widescreen placeholder */}
         {hasPhoto ? (
           <GatheringPhoto src={overview.imageUrl!} alt={`Gathering photo for ${movie?.title || "the night"}`} />
@@ -265,7 +227,7 @@ export default function RecapAlertModal({
           </figure>
         )}
 
-        <div className="px-5 sm:px-8 pt-6 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+        <div className="px-5 sm:px-8 pt-6">
           <button
             type="button"
             onClick={() => onClose(overview.id)}
@@ -274,7 +236,6 @@ export default function RecapAlertModal({
             Done
           </button>
         </div>
-      </motion.article>
-    </div>
+    </Sheet>
   );
 }

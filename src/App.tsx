@@ -34,6 +34,7 @@ import { themeForNight, spinDue } from "./rotationThemes.ts";
 import ThemeWheel from "./components/ThemeWheel.tsx";
 import SpinReminderCard, { SpinPromptSheet } from "./components/SpinReminderCard.tsx";
 import { ThemeSuggestSheet } from "./components/ThemeSuggestSheet.tsx";
+import Sheet from "./components/Sheet.tsx";
 import { Room, useTabRoom } from "./rooms.ts";
 import { toggleReaction } from "./reactions.ts";
 
@@ -742,21 +743,21 @@ export default function App() {
       </AnimatePresence>
 
       <AnimatePresence>
-        {(() => {
-          const page = pages[pages.length - 1];
-          if (!page) return null;
+        {pages.map((page, depth) => {
+          const key = `${depth}-${page.type === "film" ? page.id : page.name}`;
           if (page.type === "film") {
             const night = nights.find((n) => n.id === page.id && n.movie);
             if (!night) return null;
             return (
               <FilmPage
+                key={key}
                 night={night}
                 reviews={reviews}
                 sealed={sealedNightIds.has(night.id)}
                 overviews={overviews}
                 users={members}
                 currentUser={currentUser}
-                canGoBack={pages.length > 1}
+                canGoBack={depth > 0}
                 onClose={closePage}
                 onOpenMember={openMember}
                 onAddReview={handleAddReview}
@@ -775,17 +776,18 @@ export default function App() {
           if (!member) return null;
           return (
             <MemberPage
+              key={key}
               member={member}
               nights={nights}
               reviews={openReviews}
               isSelf={member.username.toLowerCase() === currentUser.username.toLowerCase()}
-              canGoBack={pages.length > 1}
+              canGoBack={depth > 0}
               onClose={closePage}
               onOpenFilm={openFilm}
               onOpenSettings={() => setShowProfileSettings(true)}
             />
           );
-        })()}
+        })}
       </AnimatePresence>
 
       <OfflineNotice />
@@ -863,19 +865,20 @@ export default function App() {
       {activeTab === "landing" && pages.length === 0 && <LightsDown nights={nights} />}
       <PullToRefresh disabled={pages.length > 0 || showProfileSettings || wheelOpen || suggestOpen || !!newSelectionAlert || !!newRecapAlert || confirmSignOut} />
 
-      {confirmSignOut && (
-        <div className="fixed inset-0 z-[60] flex items-end md:items-center justify-center" role="dialog" aria-modal="true" aria-labelledby="sign-out-title">
-          <div className="absolute inset-0 bg-black/80" onClick={() => setConfirmSignOut(false)} />
-          <div className="relative w-full md:max-w-sm bg-zinc-900 border-t md:border border-zinc-800 rounded-t-[28px] md:rounded-3xl px-5 pt-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] flex flex-col gap-4">
-            <h2 id="sign-out-title" className="font-serif text-3xl text-zinc-50">Sign out?</h2>
-            <p className="text-zinc-300">You'll need your password to come back in.</p>
-            <div className="flex flex-col gap-2">
-              <button type="button" onClick={handleLogout} className="min-h-12 rounded-2xl bg-red-700 hover:bg-red-600 text-ticket font-semibold cursor-pointer">Sign out</button>
-              <button type="button" onClick={() => setConfirmSignOut(false)} autoFocus className="min-h-12 rounded-2xl border border-zinc-700 text-zinc-200 font-semibold hover:bg-zinc-800 cursor-pointer">Stay signed in</button>
+      <AnimatePresence>
+        {confirmSignOut && (
+          <Sheet labelledBy="sign-out-title" onClose={() => setConfirmSignOut(false)}>
+            <div className="flex flex-col gap-4">
+              <h2 id="sign-out-title" className="font-serif text-3xl text-zinc-50">Sign out?</h2>
+              <p className="text-zinc-300">You'll need your password to come back in.</p>
+              <div className="flex flex-col gap-2">
+                <button type="button" onClick={handleLogout} className="min-h-12 rounded-2xl bg-red-700 hover:bg-red-600 text-ticket font-semibold cursor-pointer">Sign out</button>
+                <button type="button" onClick={() => setConfirmSignOut(false)} className="min-h-12 rounded-2xl border border-zinc-700 text-zinc-200 font-semibold hover:bg-zinc-800 cursor-pointer">Stay signed in</button>
+              </div>
             </div>
-          </div>
-        </div>
-      )}
+          </Sheet>
+        )}
+      </AnimatePresence>
 
       {/* MOBILE BOTTOM TAB BAR */}
       <nav

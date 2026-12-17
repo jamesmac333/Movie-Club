@@ -1,5 +1,4 @@
 import React, { useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Camera, Loader2, Lock, PenLine, Play, Star, Trash2 } from "lucide-react";
 import { MovieNight, Review, NightOverview, User, isAuthenticGatheringPhoto, isBeforeDataLoss } from "../types.ts";
@@ -13,6 +12,7 @@ import { Avatar, OverlayPage, Stars } from "./OverlayPage.tsx";
 import { FavouriteStamp, dealt, useJustRevealed } from "./Motion.tsx";
 
 interface FilmPageProps {
+  key?: string;
   night: MovieNight;
   reviews: Review[];
   sealed: boolean;
@@ -118,7 +118,7 @@ export default function FilmPage({ night, reviews, sealed, overviews, users, cur
     >
       <div className="flex flex-col gap-6">
         {hasPhoto && (
-          <div className="-mx-4 -mt-4 sm:mx-0 sm:mt-0 sm:rounded-2xl overflow-hidden">
+          <div className="-mx-4 sm:mx-0 sm:rounded-2xl overflow-hidden">
             <GatheringPhoto src={overview!.imageUrl!} alt={`The club on the night of ${movie.title}`} />
           </div>
         )}
@@ -257,13 +257,13 @@ export default function FilmPage({ night, reviews, sealed, overviews, users, cur
         )}
       </div>
 
-      {createPortal(
-        <AnimatePresence>
+      <AnimatePresence>
           {sheet && (
             <ReviewSheet
               night={night}
               commentOptional={isBeforeDataLoss(night.date)}
               editing={sheet !== "new"}
+              draftId={sheet === "new" ? night.id : sheet.id}
               heading={sheet !== "new" && sheet.user !== currentUser.name ? `${first(sheet.user)}'s review of ${movie.title}` : undefined}
               initialRating={sheet === "new" ? 0 : sheet.rating}
               initialComment={sheet === "new" ? "" : sheet.comment}
@@ -271,9 +271,7 @@ export default function FilmPage({ night, reviews, sealed, overviews, users, cur
               onSubmit={(rating, comment) => (sheet === "new" ? onAddReview(night.id, currentUser.name, rating, comment) : onEditReview(sheet.id, rating, comment))}
             />
           )}
-        </AnimatePresence>,
-        document.body
-      )}
+      </AnimatePresence>
     </OverlayPage>
   );
 }
