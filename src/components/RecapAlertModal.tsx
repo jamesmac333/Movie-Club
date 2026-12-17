@@ -251,7 +251,7 @@ export default function RecapAlertModal({
         {movie?.posterUrl && <div className="px-5 sm:px-8 pt-4"><PaletteStrip posterUrl={movie.posterUrl} className="h-2 rounded" /></div>}
 
         {/* The recap itself */}
-        <div className="px-5 sm:px-8 pt-5">
+        <div className="paper mx-4 sm:mx-8 mt-5 rounded-2xl p-4 sm:p-6">
           <h2 id="recap-title" className="font-serif text-3xl sm:text-4xl leading-tight text-zinc-50">{overview.title}</h2>
           <p className="mt-4 text-base sm:text-[17px] leading-relaxed text-zinc-200 whitespace-pre-wrap">{overview.content}</p>
         </div>

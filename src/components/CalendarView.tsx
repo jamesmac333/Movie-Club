@@ -273,16 +273,16 @@ export default function CalendarView({
         initial={{ opacity: 0, y: 15, scale: 0.99 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ duration: 0.35, delay: Math.min(index * 0.03, 0.25) }}
-        className={`relative rounded-xl p-5 transition-colors border ${
+        className={`relative rounded-2xl p-4 sm:p-5 transition-colors border ${
           isPreviousList
-            ? "bg-[#080808]/70 hover:bg-[#0c0c0c]/90 border-zinc-800/60 hover:border-zinc-700/80"
+            ? "bg-zinc-900 border-transparent"
             : isWatched
-              ? "border-zinc-900/60 hover:border-zinc-800 bg-[#080808]/40"
+              ? "bg-zinc-900 border-transparent"
               : night.status === "skipped"
-                ? "border-zinc-900/40 hover:border-zinc-900/60 bg-[#080808]/20 opacity-50"
+                ? "bg-zinc-900 border-transparent opacity-50"
                 : isEditingSelector
-                  ? "bg-[#0c0c0c] border-amber-500/60 shadow-xl shadow-amber-500/5 ring-1 ring-amber-500/30"
-                  : "bg-[#080808]/80 hover:bg-[#0c0c0c]/80 border-zinc-800 hover:border-amber-500/30 shadow-lg shadow-amber-500/[0.01]"
+                  ? "bg-zinc-900 border-amber-500/60"
+                  : "bg-zinc-900 border-transparent"
         }`}
       >
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-5">
@@ -665,7 +665,7 @@ export default function CalendarView({
       <section
         key={`${group.start.id}-${isPreviousList ? "past" : "next"}`}
         aria-label={theme ? `Rotation ${theme.number}: ${theme.name}` : `Rotation from ${shortDay(group.start.date)}, no theme`}
-        className={`rounded-3xl border p-3 sm:p-4 space-y-3 ${theme ? "border-amber-500/40 bg-amber-500/[0.03]" : "border-zinc-800/80"}`}
+        className={"space-y-3 pt-2"}
       >
         <header className="px-1 sm:px-2 pt-1 flex flex-col gap-1">
           {theme ? (
@@ -695,7 +695,7 @@ export default function CalendarView({
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: "-40px" }}
       transition={{ duration: 0.5, ease: [0.21, 0.47, 0.32, 0.98] }}
-      className="bg-[#0c0c0c] border border-zinc-900/60 rounded-3xl p-6 sm:p-8 backdrop-blur-md shadow-xl shadow-[0_0_24px_rgba(227,190,138,0.01)]"
+      className="max-w-4xl mx-auto"
     >
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
         <div>
@@ -720,7 +720,7 @@ export default function CalendarView({
           <button
             type="button"
             onClick={() => setShowPreviousSessions((prev) => !prev)}
-            className="w-full flex items-center justify-between p-4 sm:p-5 rounded-2xl bg-[#1c2626] hover:bg-[#233130] border border-zinc-800/80 hover:border-amber-500/40 text-zinc-300 transition-all cursor-pointer group shadow-lg"
+            className="w-full flex items-center justify-between p-4 sm:p-5 rounded-2xl bg-zinc-900 hover:bg-zinc-850 border border-zinc-800/80 hover:border-amber-500/40 text-zinc-300 transition-all cursor-pointer group shadow-lg"
           >
             <div className="flex items-center gap-3.5">
               <div className="p-2.5 rounded-xl bg-amber-500/10 text-amber-500 border border-amber-500/20 group-hover:scale-105 transition-transform">

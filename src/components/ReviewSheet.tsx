@@ -6,6 +6,9 @@ import StarInput from "./StarInput.tsx";
 
 interface ReviewSheetProps {
   night: MovieNight;
+  // Changing a review that's already posted
+  editing?: boolean;
+  heading?: string;
   initialRating?: number;
   initialComment?: string;
   // Older nights can be rated from memory without words
@@ -15,7 +18,7 @@ interface ReviewSheetProps {
 }
 
 // Slide-up panel for writing a review: big tappable stars (with halves) and a comment box
-export default function ReviewSheet({ night, initialRating = 0, initialComment = "", commentOptional = false, onSubmit, onClose }: ReviewSheetProps) {
+export default function ReviewSheet({ night, editing = false, heading, initialRating = 0, initialComment = "", commentOptional = false, onSubmit, onClose }: ReviewSheetProps) {
   const [rating, setRating] = useState(initialRating);
   const [comment, setComment] = useState(initialComment);
   const [saving, setSaving] = useState(false);
@@ -34,7 +37,7 @@ export default function ReviewSheet({ night, initialRating = 0, initialComment =
       await onSubmit(rating, comment.trim());
       onClose();
     } catch (err: any) {
-      setError(err?.message || "Couldn't post your review. Please try again.");
+      setError(err?.message || editing ? "Couldn't save your changes. Try again." : "Couldn't post your review. Please try again.");
       setSaving(false);
     }
   };
@@ -63,7 +66,7 @@ export default function ReviewSheet({ night, initialRating = 0, initialComment =
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <p className="text-sm text-zinc-400">{date} · {hostFirstName}'s pick</p>
-            <h2 id="review-sheet-title" className="font-serif text-2xl text-zinc-50 mt-1">Your review of {title}</h2>
+            <h2 id="review-sheet-title" className="font-serif text-2xl text-zinc-50 mt-1">{heading || `Your review of ${title}`}</h2>
           </div>
           <button type="button" onClick={onClose} aria-label="Close" className="w-11 h-11 shrink-0 rounded-full bg-zinc-800 text-zinc-100 flex items-center justify-center cursor-pointer">
             <X className="w-5 h-5" />
@@ -96,7 +99,7 @@ export default function ReviewSheet({ night, initialRating = 0, initialComment =
           className="min-h-14 rounded-2xl bg-red-700 hover:bg-red-600 disabled:opacity-60 text-ticket font-semibold text-lg flex items-center justify-center gap-2 cursor-pointer"
         >
           {saving && <Loader2 className="w-5 h-5 animate-spin" />}
-          {saving ? "Posting…" : "Post review"}
+          {editing ? (saving ? "Saving…" : "Save changes") : saving ? "Posting…" : "Post review"}
         </button>
       </motion.form>
     </div>

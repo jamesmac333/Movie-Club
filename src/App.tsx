@@ -8,8 +8,8 @@ import LoginScreen from "./components/LoginScreen.tsx";
 import UserProfileModal from "./components/UserProfileModal.tsx";
 import NextMovieHero from "./components/NextMovieHero.tsx";
 import CalendarView from "./components/CalendarView.tsx";
-import FeedView from "./components/FeedView.tsx";
-import PriorSessionRecap from "./components/PriorSessionRecap.tsx";
+import MemoriesList from "./components/MemoriesList.tsx";
+import LastTimeCard from "./components/LastTimeCard.tsx";
 import GroupStatistics from "./components/GroupStatistics.tsx";
 import SelectionAlertModal from "./components/SelectionAlertModal.tsx";
 import RecapAlertModal from "./components/RecapAlertModal.tsx";
@@ -33,7 +33,8 @@ import { PublicRotationTheme, NightPush } from "./types.ts";
 import { themeForNight, spinDue } from "./rotationThemes.ts";
 import ThemeWheel from "./components/ThemeWheel.tsx";
 import SpinReminderCard, { SpinPromptSheet } from "./components/SpinReminderCard.tsx";
-import ThemeSuggestCard, { ThemeSuggestSheet } from "./components/ThemeSuggestCard.tsx";
+import { ThemeSuggestSheet } from "./components/ThemeSuggestSheet.tsx";
+import { Room, useTabRoom } from "./rooms.ts";
 
 export default function App() {
   const [nights, setNights] = useState<MovieNight[]>([]);
@@ -55,9 +56,8 @@ export default function App() {
     setSuggestOpen(false);
     if (window.location.search) window.history.replaceState(null, "", window.location.pathname);
   }, []);
-  // Admins: theme suggestions waiting, for the badge on the Admin tab and the card on Home
+  // Admins: theme suggestions waiting, for the badge on the Admin tab and its Themes section
   const [themeSummary, setThemeSummary] = useState<{ suggestions: number; onWheel: number } | null>(null);
-  const [openThemes, setOpenThemes] = useState(false);
   const closeWheel = useCallback(() => {
     setWheelOpen(false);
     setThemesRefreshKey((k) => k + 1);
@@ -85,6 +85,7 @@ export default function App() {
 
   // App navigation state: 'landing' | 'calendar' | 'feed' | 'admin'
   const [activeTab, setActiveTab] = useState<string>("landing");
+  useTabRoom(({ calendar: "schedule", feed: "memories" } as Record<string, Room>)[currentUser ? activeTab : ""] || "home");
   // The night Ash tapped "Write the recap" for on Home, so the Admin tab opens on it
   const [recapNightId, setRecapNightId] = useState("");
   // Set when Ash taps the best-review nudge on Home, so the Admin tab opens scrolled to the picks
@@ -339,20 +340,6 @@ export default function App() {
     await fetchInitialData();
   };
 
-  // API Call: Admin sends a pick back because it doesn't fit the theme (called from NextMovieHero)
-  const handleSendBack = async (id: string, note: string) => {
-    const response = await fetch(`/api/nights/${id}/send-back`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ note })
-    });
-    if (!response.ok) {
-      const errData = await response.json().catch(() => ({}));
-      throw new Error(errData.error || "Couldn't send the pick back");
-    }
-    await fetchInitialData();
-  };
-
   // API Call: Reschedule date (called from CalendarView)
   // pushFollowing: whether to push the next night back a week when this one lands under a week before it.
   // Left out, the server answers with the nights it would push so the admin can choose.
@@ -420,7 +407,7 @@ export default function App() {
     await fetchInitialData();
   };
 
-  // API Call: Submit a new review (called from FeedView)
+  // API Call: Submit a new review (called from FilmPage)
   const handleAddReview = async (movieNightId: string, user: string, rating: number, comment: string) => {
     const response = await fetch("/api/reviews", {
       method: "POST",
@@ -456,7 +443,7 @@ export default function App() {
     await fetchSilentData();
   };
 
-  // API Call: Edit review (called from FeedView)
+  // API Call: Edit review (called from FilmPage)
   const handleEditReview = async (id: string, rating: number, comment: string) => {
     const response = await fetch(`/api/reviews/${id}`, {
       method: "PUT",
@@ -482,7 +469,7 @@ export default function App() {
     await fetchSilentData();
   };
 
-  // API Call: Delete review (called from FeedView)
+  // API Call: Delete review (called from FilmPage)
   const handleDeleteReview = async (id: string) => {
     const response = await fetch(`/api/reviews/${id}`, {
       method: "DELETE",
@@ -506,7 +493,7 @@ export default function App() {
     await fetchSilentData();
   };
 
-  // API Call: Star a review (called from FeedView - Ash Only)
+  // API Call: Star a review (called from FilmPage - Ash Only)
   const handleToggleStarReview = async (id: string) => {
     const response = await fetch(`/api/reviews/${id}/star`, {
       method: "PUT",
@@ -749,7 +736,12 @@ export default function App() {
                 onOpenMember={openMember}
                 onAddReview={handleAddReview}
                 themeName={themeForNight(nights, night.id, rotationThemes)?.name}
-                themeNumber={themeForNight(nights, night.id, rotationThemes)?.number}
+                onEditReview={handleEditReview}
+                onDeleteReview={handleDeleteReview}
+                onToggleStarReview={handleToggleStarReview}
+                onDeleteOverview={handleDeleteOverview}
+                onUpdateOverviewImage={handleUpdateOverviewImage}
+                onDeleteOverviewImage={handleDeleteOverviewImage}
               />
             );
           }
@@ -765,6 +757,7 @@ export default function App() {
               onClose={closePage}
               onOpenFilm={openFilm}
               onOpenSettings={() => setShowProfileSettings(true)}
+              onSuggestTheme={isAdmin ? undefined : () => setSuggestOpen(true)}
             />
           );
         })()}
@@ -937,18 +930,6 @@ export default function App() {
                     <div className="space-y-4 empty:hidden !mb-6">
                       <HomeScreenHint />
                       {isAdmin && <SpinReminderCard nights={nights} rotationThemes={rotationThemes} onOpenWheel={() => setWheelOpen(true)} />}
-                      {isAdmin && suggestionsWaiting > 0 && (
-                        <section aria-labelledby="suggestions-waiting" className="bg-zinc-900 border border-zinc-800 rounded-3xl p-5 flex flex-col sm:flex-row sm:items-center gap-4">
-                          <div className="flex-1 min-w-0">
-                            <p className="slate text-amber-500">For the admins</p>
-                            <h2 id="suggestions-waiting" className="font-serif text-2xl text-zinc-50">{suggestionsWaiting} theme suggestion{suggestionsWaiting === 1 ? "" : "s"} waiting</h2>
-                            <p className="text-sm text-zinc-400">Add them to the wheel, tweak them, or decline them.</p>
-                          </div>
-                          <button type="button" onClick={() => { setOpenThemes(true); setActiveTab("admin"); window.scrollTo({ top: 0 }); }} className="min-h-12 px-5 rounded-2xl border border-amber-500/40 text-amber-500 hover:bg-amber-500/10 font-semibold cursor-pointer">
-                            Review suggestions
-                          </button>
-                        </section>
-                      )}
                       <GapFillCard
                         nights={nights}
                         reviews={reviews}
@@ -990,12 +971,11 @@ export default function App() {
                       currentUser={currentUser} 
                       onChooseMovie={handleChooseMovie}
                       onResetMovie={handleResetMovie}
-                      onSendBack={handleSendBack}
                       rotationThemes={rotationThemes}
                       users={clubUsers}
                     />
-                    {/* Coming up and last time side by side on wide screens, with club stats filling
-                        the space under Coming up. On a phone they stack in that order. */}
+                    {/* On wide screens, coming up and last time sit beside the club stats.
+                        On a phone they stack in that order. */}
                     <div className="grid grid-cols-1 lg:grid-cols-2 lg:grid-rows-[auto_1fr] gap-10 lg:gap-8 items-start">
                     <div className="min-w-0 lg:col-start-1 lg:row-start-1">
                     <CalendarView
@@ -1015,26 +995,21 @@ export default function App() {
                       subtitle="Upcoming scheduled cinema sessions in chronological order • 7:00 PM NZT"
                     />
                     </div>
-                    <div className="min-w-0 lg:col-start-2 lg:row-start-1 lg:row-span-2">
-                    <PriorSessionRecap
-                      nights={nights} 
-                      reviews={reviews} 
+                    <div className="min-w-0 lg:col-start-1 lg:row-start-2">
+                    <LastTimeCard
+                      nights={nights}
+                      reviews={reviews}
                       sealedNightIds={sealedNightIds}
-                      overviews={overviews} 
+                      overviews={overviews}
                       currentUser={currentUser}
-                      onOpenRecapModal={(overview, night) => setNewRecapAlert({ overview, night })}
-                      onUpdateOverviewImage={handleUpdateOverviewImage}
-                      onDeleteOverviewImage={handleDeleteOverviewImage}
-                      onOpenFilm={openFilm}
                       users={members}
+                      onOpenFilm={openFilm}
                     />
                     </div>
-                    <div className="min-w-0 lg:col-start-1 lg:row-start-2">
+                    <div className="min-w-0 lg:col-start-2 lg:row-start-1 lg:row-span-2">
                     <GroupStatistics nights={nights} reviews={openReviews} users={members} onOpenMember={openMember} />
                     </div>
                     </div>
-
-                    <ThemeSuggestCard onOpen={() => setSuggestOpen(true)} />
 
                     <p className="text-sm leading-relaxed text-zinc-500 max-w-2xl">
                       Every second Friday at 7 pm. Hosting rotates through all six of us, the host picks a film that fits the rotation's theme, and Ash writes the recap the next day.
@@ -1058,20 +1033,12 @@ export default function App() {
                 )}
 
                 {activeTab === "feed" && (
-                  <FeedView 
+                  <MemoriesList
                     nights={nights}
                     reviews={reviews}
                     sealedNightIds={sealedNightIds}
                     overviews={overviews}
                     currentUser={currentUser}
-                    onAddReview={handleAddReview}
-                    onEditReview={handleEditReview}
-                    onDeleteReview={handleDeleteReview}
-                    onToggleStarReview={handleToggleStarReview}
-                    onDeleteOverview={handleDeleteOverview}
-                    onOpenRecapModal={(overview, night) => setNewRecapAlert({ overview, night })}
-                    onUpdateOverviewImage={handleUpdateOverviewImage}
-                    onDeleteOverviewImage={handleDeleteOverviewImage}
                     onOpenFilm={openFilm}
                   />
                 )}
@@ -1096,8 +1063,7 @@ export default function App() {
                     onOpenWheel={() => setWheelOpen(true)}
                     onThemesChanged={() => { fetchSilentData(); setThemesRefreshKey((k) => k + 1); }}
                     themesRefreshKey={themesRefreshKey}
-                    openThemes={openThemes}
-                    onOpenedThemes={() => setOpenThemes(false)}
+                    suggestionsWaiting={suggestionsWaiting}
                   />
                 )}
               </motion.div>

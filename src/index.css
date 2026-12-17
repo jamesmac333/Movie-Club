@@ -96,7 +96,7 @@ html {
 body {
   min-height: 100%;
   min-height: 100dvh;
-  background-color: #1c2626;
+  background-color: var(--color-zinc-950);
   color: #ede3d1;
   font-family: var(--font-sans);
   overscroll-behavior-y: contain;
@@ -142,15 +142,15 @@ body {
 }
 
 /* Older hard-coded backgrounds in components, mapped onto the palette */
-.bg-\[\#080808\] { background-color: #1c2626 !important; }
-.bg-\[\#0c0c0c\] { background-color: #151d1d !important; }
-.bg-\[\#0a0a0a\] { background-color: #182221 !important; }
-.bg-\[\#0d0d0d\] { background-color: #233130 !important; }
-.bg-\[\#080808\]\/75 { background-color: rgba(28, 38, 38, 0.75) !important; }
-.bg-\[\#080808\]\/50 { background-color: rgba(28, 38, 38, 0.5) !important; }
-.bg-\[\#080808\]\/40 { background-color: rgba(28, 38, 38, 0.4) !important; }
-.bg-\[\#080808\]\/80 { background-color: rgba(28, 38, 38, 0.8) !important; }
-.bg-\[\#0c0c0c\]\/95 { background-color: rgba(21, 29, 29, 0.95) !important; }
+.bg-\[\#080808\] { background-color: var(--color-zinc-950) !important; }
+.bg-\[\#0c0c0c\] { background-color: var(--color-ink-deep) !important; }
+.bg-\[\#0a0a0a\] { background-color: var(--color-ink-deep) !important; }
+.bg-\[\#0d0d0d\] { background-color: var(--color-zinc-900) !important; }
+.bg-\[\#080808\]\/75 { background-color: color-mix(in srgb, var(--color-zinc-950) 75%, transparent) !important; }
+.bg-\[\#080808\]\/50 { background-color: color-mix(in srgb, var(--color-zinc-950) 50%, transparent) !important; }
+.bg-\[\#080808\]\/40 { background-color: color-mix(in srgb, var(--color-zinc-950) 40%, transparent) !important; }
+.bg-\[\#080808\]\/80 { background-color: color-mix(in srgb, var(--color-zinc-950) 80%, transparent) !important; }
+.bg-\[\#0c0c0c\]\/95 { background-color: color-mix(in srgb, var(--color-ink-deep) 95%, transparent) !important; }
 
 /* Scrollbars in the palette */
 ::-webkit-scrollbar {
@@ -174,6 +174,133 @@ body {
   font-size: 12px;
   letter-spacing: 0.16em;
   text-transform: uppercase;
+}
+
+/*
+  Section colours. Every section keeps the same layout and components but has its own
+  background, cards and accent. Cards are clearly lighter than the page behind them, so
+  each one has an edge. rooms.ts sets data-room as members move around.
+*/
+/* Home and Admin: teal */
+:root[data-room="home"] {
+  --color-zinc-950: #121a1a;
+  --color-ink: #121a1a;
+  --color-ink-deep: #0e1515;
+  --color-zinc-900: #293c39;
+  --color-panel: #293c39;
+  --color-zinc-850: #314642;
+  --color-zinc-800: #3f5550;
+  --color-line: #3f5550;
+  --color-zinc-750: #4a625c;
+  --color-zinc-700: #5b746d;
+  --color-zinc-600: #6f8a82;
+  --color-zinc-500: #b3ab96;
+  --color-zinc-400: #d0c8b4;
+  --color-amber-300: #eac796;
+  --color-amber-400: #e8c493;
+  --color-amber-500: #e3be8a;
+}
+/* Schedule: blue */
+:root[data-room="schedule"] {
+  --color-zinc-950: #0f1b22;
+  --color-ink: #0f1b22;
+  --color-ink-deep: #0b151b;
+  --color-zinc-900: #264250;
+  --color-panel: #264250;
+  --color-zinc-850: #2d4c5c;
+  --color-zinc-800: #3c5c6b;
+  --color-line: #3c5c6b;
+  --color-zinc-750: #476a7b;
+  --color-zinc-700: #587e90;
+  --color-zinc-600: #6c94a6;
+  --color-zinc-500: #b0bcc0;
+  --color-zinc-400: #cbd3d3;
+  --color-amber-300: #c0dfea;
+  --color-amber-400: #b3d7e4;
+  --color-amber-500: #a5cfde;
+}
+/* Memories: brown */
+:root[data-room="memories"] {
+  --color-zinc-950: #1b100a;
+  --color-ink: #1b100a;
+  --color-ink-deep: #150c07;
+  --color-zinc-900: #402b1f;
+  --color-panel: #402b1f;
+  --color-zinc-850: #4b3426;
+  --color-zinc-800: #5d4333;
+  --color-line: #5d4333;
+  --color-zinc-750: #6b4f3d;
+  --color-zinc-700: #80614d;
+  --color-zinc-600: #977662;
+  --color-zinc-500: #bda995;
+  --color-zinc-400: #d6c6b2;
+  --color-amber-300: #f5c6a8;
+  --color-amber-400: #f3bd9c;
+  --color-amber-500: #f0b48f;
+}
+/* Member pages: green */
+:root[data-room="you"] {
+  --color-zinc-950: #141a11;
+  --color-ink: #141a11;
+  --color-ink-deep: #0f140d;
+  --color-zinc-900: #333e2c;
+  --color-panel: #333e2c;
+  --color-zinc-850: #3c4834;
+  --color-zinc-800: #4d5b43;
+  --color-line: #4d5b43;
+  --color-zinc-750: #596950;
+  --color-zinc-700: #6c7e61;
+  --color-zinc-600: #819576;
+  --color-zinc-500: #b4b79f;
+  --color-zinc-400: #d0d1ba;
+  --color-amber-300: #d6e0bb;
+  --color-amber-400: #cedaaf;
+  --color-amber-500: #c5d3a3;
+}
+/* Film pages: deep blue */
+:root[data-room="film"] {
+  --color-zinc-950: #0c1823;
+  --color-ink: #0c1823;
+  --color-ink-deep: #08121b;
+  --color-zinc-900: #1f3c52;
+  --color-panel: #1f3c52;
+  --color-zinc-850: #26475f;
+  --color-zinc-800: #365a74;
+  --color-line: #365a74;
+  --color-zinc-750: #416986;
+  --color-zinc-700: #527d9c;
+  --color-zinc-600: #6793b3;
+  --color-zinc-500: #a9bac6;
+  --color-zinc-400: #c8d2d8;
+  --color-amber-300: #b5dbf5;
+  --color-amber-400: #a8d4f3;
+  --color-amber-500: #9acdf0;
+}
+
+/* Cream paper, for Ash's recaps and anything waiting on you. The text colours flip to dark
+   inside it, so ordinary components can be dropped in. Use it sparingly, so it stands out. */
+.paper {
+  --color-zinc-50: #2e1b12;
+  --color-zinc-100: #2e1b12;
+  --color-zinc-200: #3a251a;
+  --color-zinc-300: #4a3224;
+  --color-zinc-400: #6b4c3b;
+  --color-zinc-500: #6b4c3b;
+  --color-amber-300: #7d1712;
+  --color-amber-400: #7d1712;
+  --color-amber-500: #7d1712;
+  background: #f4e6cc;
+  color: #2e1b12;
+}
+
+/* Small spaced capitals are hard to read on a phone, so labels are plain text there */
+@media (max-width: 767px) {
+  .slate {
+    font-family: var(--font-sans);
+    font-size: 14px;
+    letter-spacing: 0;
+    text-transform: none;
+  }
 }
 
 /* Gathering photos are shown whole; tall ones sit on a blurred copy of themselves */
@@ -264,7 +391,7 @@ body {
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  background: var(--ticket-notch, #1c2626);
+  background: var(--ticket-notch, var(--color-zinc-950));
 }
 .ticket-tear::before { left: -11px; }
 .ticket-tear::after { right: -11px; }
@@ -273,5 +400,5 @@ body {
   left: 20px;
   right: 20px;
   top: 10px;
-  border-top: 2px dashed #4a5a55;
+  border-top: 2px dashed var(--color-zinc-700);
 }
