@@ -45,25 +45,26 @@ export default function GapFillCard({ nights, reviews, currentUser, onAddReview 
 
   const left = progress.remaining.length;
 
+  // Red, so it reads as a job to finish rather than a permanent part of Home
   return (
-    <section aria-labelledby="gap-fill" className="bg-amber-950 border border-amber-800 rounded-2xl overflow-hidden">
+    <section aria-labelledby="gap-fill" className="bg-red-700 rounded-2xl overflow-hidden">
       <button type="button" aria-expanded={open} aria-controls="gap-fill-list" onClick={() => setOpen(!open)} className="w-full min-h-14 px-4 py-2 flex items-center gap-3 text-left cursor-pointer">
-        <PenLine className="w-5 h-5 text-amber-500 shrink-0" aria-hidden="true" />
+        <PenLine className="w-5 h-5 text-zinc-50 shrink-0" aria-hidden="true" />
         <h2 id="gap-fill" className="flex-1 min-w-0 font-semibold text-zinc-50">{left} review{left === 1 ? "" : "s"} to fill in</h2>
-        <span className="text-sm text-zinc-400 shrink-0">{progress.done} of {progress.total} done</span>
-        <ChevronDown className={`w-5 h-5 text-zinc-400 shrink-0 transition-transform ${open ? "rotate-180" : ""}`} aria-hidden="true" />
+        <span className="text-sm text-zinc-200 shrink-0">{progress.done} of {progress.total} done</span>
+        <ChevronDown className={`w-5 h-5 text-zinc-200 shrink-0 transition-transform ${open ? "rotate-180" : ""}`} aria-hidden="true" />
       </button>
 
       {open && (
         <div id="gap-fill-list">
-          <p className="px-4 pb-3 text-[15px] leading-relaxed text-zinc-300">
+          <p className="px-4 pb-3 text-[15px] leading-relaxed text-zinc-100">
             These were lost in October. Fill them all in to unlock changing your profile picture and earn a badge.
           </p>
-          <ul className="border-t border-amber-800">
+          <ul className="border-t border-white/15">
             {progress.remaining.map((night) => {
               const mine = myReview(night.id);
               return (
-                <li key={night.id} className="border-b border-amber-800/60 last:border-b-0">
+                <li key={night.id} className="border-b border-white/15 last:border-b-0">
                   <button type="button" onClick={() => setSheet({ night, rating: mine?.rating || 0 })} className="w-full min-h-14 px-4 py-2 flex items-center gap-3 text-left hover:bg-black/20 cursor-pointer">
                     {night.movie!.posterUrl ? (
                       <img src={night.movie!.posterUrl} alt="" className="w-8 aspect-[2/3] rounded object-cover shrink-0" referrerPolicy="no-referrer" />
@@ -71,7 +72,7 @@ export default function GapFillCard({ nights, reviews, currentUser, onAddReview 
                       <span className="w-8 aspect-[2/3] rounded bg-slate shrink-0" />
                     )}
                     <span className="min-w-0 flex-1 font-medium text-zinc-100 leading-snug break-words">{night.movie!.title}</span>
-                    <span className="shrink-0 flex items-center gap-0.5 text-sm font-semibold text-amber-500">
+                    <span className="shrink-0 flex items-center gap-0.5 text-sm font-semibold text-amber-200">
                       {mine ? "Add words" : "Review"}
                       <ChevronRight className="w-4 h-4" aria-hidden="true" />
                     </span>
