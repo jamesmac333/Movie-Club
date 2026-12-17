@@ -28,11 +28,12 @@ const plain = (code: string) => code.toUpperCase().replace(/[^A-Z0-9]/g, "");
 export const guestName = (name: string) => `${name} (Guest)`;
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
-// Starts with a word from the film so it's easy to recognise; the random part is what keeps it private
+// Starts with a word from the film so it's easy to recognise; the random part is what keeps it private.
+// No dash, so a double tap or long press on a phone selects the whole code.
 function newCode(filmTitle: string | undefined, taken: string[]): string {
   const word = (filmTitle || "").toUpperCase().split(/[^A-Z]+/).find((w) => w.length >= 3 && w !== "THE") || "CLUB";
   for (;;) {
-    const code = `${word.slice(0, 6)}-${Array.from({ length: 6 }, () => LETTERS[crypto.randomInt(LETTERS.length)]).join("")}`;
+    const code = `${word.slice(0, 6)}${Array.from({ length: 6 }, () => LETTERS[crypto.randomInt(LETTERS.length)]).join("")}`;
     if (!taken.includes(code)) return code;
   }
 }

@@ -131,7 +131,7 @@ export default function LoginScreen({ onLoginSuccess }: LoginScreenProps) {
             </div>
             <label className="flex flex-col gap-2">
               <span className="slate text-zinc-400">Guest code</span>
-              <input value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} autoComplete="off" autoCapitalize="characters" autoCorrect="off" spellCheck={false} maxLength={40} placeholder="FILM-ABC234" className="h-14 rounded-2xl border border-zinc-700 bg-zinc-900 text-zinc-100 text-lg tracking-wide px-4 placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-amber-500" />
+              <input value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} autoComplete="off" autoCapitalize="characters" autoCorrect="off" spellCheck={false} maxLength={40} placeholder="FILMABC234" className="h-14 rounded-2xl border border-zinc-700 bg-zinc-900 text-zinc-100 text-lg tracking-wide px-4 placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-amber-500" />
             </label>
             <label className="flex flex-col gap-2">
               <span className="slate text-zinc-400">Your name</span>

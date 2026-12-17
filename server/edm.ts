@@ -429,17 +429,40 @@ export function generateGuestPassEmailHtml({ code, night, from, endsAt }: GuestI
   const film = night.movie?.title;
   const inviter = escapeHtml(from.split(" ")[0]);
   const link = `${SITE()}/#guest=${encodeURIComponent(code)}`;
+  const strong = (text: string) => `<strong style="color: #ede3d1;">${text}</strong>`;
+  const steps = [
+    `Tap ${strong("Sign in as a guest")} above. Your code is filled in for you.`,
+    `Enter your name and tap ${strong("Enter")}.`,
+    "Have a look around: past films, reviews, photos and what's coming up.",
+    `After ${film || "the film"}, open the site again and tap ${strong("Write your review")}. Then you'll see what everyone else thought.`
+  ];
   const body = `
     <tr><td align="center" style="padding: 24px 32px 0;">
       ${slate("You're invited")}
       ${night.movie?.posterUrl ? `<img src="${night.movie.posterUrl}" alt="${film} poster" width="200" style="display: block; width: 200px; height: auto; margin: 18px auto 0; border-radius: 12px; border: 1px solid #4a5a55;">` : ""}
       <h1 style="margin: 18px 0 0; font-family: ${SERIF}; font-style: italic; font-weight: normal; font-size: 30px; line-height: 1.2; color: #ede3d1;">${film || "Movie night"}</h1>
       <p style="margin: 8px 0 0; font-family: ${SANS}; font-size: 16px; color: #d8cdb8;">${shortDate(night.date)}, ${shortTime(night.date)}</p>
-      <p style="margin: 20px 0 0; font-family: ${SANS}; font-size: 16px; line-height: 1.6; color: #d8cdb8;">${inviter} has invited you to join Movie Club for the night. Sign in as our guest to look around, then write your review with everyone else after the film.</p>
-      <p style="margin: 22px 0 0; font-family: ${SANS}; font-size: 14px; color: #afaf98;">Your guest code</p>
-      <p style="margin: 4px 0 0; font-family: ${MONO}; font-size: 26px; font-weight: bold; letter-spacing: 2px; color: #e3be8a;">${escapeHtml(code)}</p>
+      <p style="margin: 20px 0 0; font-family: ${SANS}; font-size: 16px; line-height: 1.6; color: #d8cdb8;">${inviter} has invited you to join Movie Club for the night. You can look around the site now.</p>
     </td></tr>
     <tr><td align="center" style="padding: 24px 28px 0;">${button("Sign in as a guest", link)}</td></tr>
-    <tr><td align="center" style="padding: 18px 32px 32px;"><p style="margin: 0; font-family: ${SANS}; font-size: 14px; line-height: 1.6; color: #afaf98;">The code is just for you, and works until ${shortDate(endsAt.toISOString())}.</p></td></tr>`;
+    <tr><td style="padding: 28px 28px 0;">
+      <p style="margin: 0 0 8px; text-align: center; font-family: ${SANS}; font-size: 14px; color: #afaf98;">Your guest code</p>
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+        <td align="center" bgcolor="#f3e6cb" style="padding: 18px 12px; background-color: #f3e6cb; border-radius: 12px; font-family: ${MONO}; font-size: 26px; font-weight: bold; letter-spacing: 2px; color: #2a1a12;"><span style="-webkit-user-select: all; user-select: all;">${escapeHtml(code)}</span></td>
+      </tr></table>
+      <p style="margin: 8px 0 0; text-align: center; font-family: ${SANS}; font-size: 14px; line-height: 1.5; color: #afaf98;">The button fills this in for you. If it doesn't, press and hold the code to copy it, then go to ${SITE().replace(/^https?:\/\//, "")}, tap ${strong("I'm a guest")} and paste it in.</p>
+    </td></tr>
+    <tr><td style="padding: 30px 28px 0;">
+      <h2 style="margin: 0 0 14px; font-family: ${SERIF}; font-style: italic; font-weight: normal; font-size: 22px; color: #ede3d1;">How it works</h2>
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${steps
+        .map(
+          (step, n) => `<tr>
+        <td width="32" valign="top" style="padding: 0 0 14px; font-family: ${SERIF}; font-size: 20px; line-height: 1.3; color: #e3be8a;">${n + 1}</td>
+        <td valign="top" style="padding: 0 0 14px; font-family: ${SANS}; font-size: 16px; line-height: 1.6; color: #d8cdb8;">${step}</td>
+      </tr>`
+        )
+        .join("")}</table>
+    </td></tr>
+    <tr><td align="center" style="padding: 10px 32px 32px;"><p style="margin: 0; font-family: ${SANS}; font-size: 14px; line-height: 1.6; color: #afaf98;">The code is just for you, and works until ${shortDate(endsAt.toISOString())}. To come back in, use the same code and the same name.</p></td></tr>`;
   return emailShell("You're invited to Movie Club", `${inviter} has sent you a guest pass`, body, `${inviter} asked us to send you this. You won't get any other emails.`);
 }
