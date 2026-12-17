@@ -1,5 +1,6 @@
 import React, { useState, useRef } from "react";
 import { MovieNight, Review, NightOverview, User, MOVIE_CLUB_USERS, isAuthenticGatheringPhoto, isBeforeDataLoss, DATA_LOSS_NOTE } from "../types.ts";
+import { hasHappened } from "../clubStats.ts";
 import GatheringPhoto from "./GatheringPhoto.tsx";
 import { Star, MessageSquare, Trash2, Edit3, Plus, Image as ImageIcon, Heart, Calendar, Sparkles, BookOpen, Maximize2, ChevronDown, ChevronUp, Camera, Upload, Loader2, CheckCircle2, AlertCircle, ChevronRight } from "lucide-react";
 import { motion, AnimatePresence, useReducedMotion } from "motion/react";
@@ -202,7 +203,7 @@ export default function FeedView({
 
   // Group watched nights with overviews (chronologically, newest first)
   const watchedNights = nights
-    .filter(n => n.movie !== null) // must have a movie selected
+    .filter(n => hasHappened(n)) // upcoming picks stay on Home and Schedule
     .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
 
   const allOverviewsExpanded = watchedNights.length > 0 && watchedNights.every(n => !!expandedOverviewIds[n.id]);

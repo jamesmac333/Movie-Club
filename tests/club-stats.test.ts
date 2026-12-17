@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { filmRatings, memberSummary, gapFillProgress, recapDueNight, bestReviewStatus, showingNow } from "../src/clubStats.ts";
+import { filmRatings, memberSummary, gapFillProgress, recapDueNight, bestReviewStatus, showingNow, hasHappened } from "../src/clubStats.ts";
 import { isBeforeDataLoss } from "../src/dataLoss.ts";
 
 const film = (title: string) => ({ title });
@@ -118,4 +118,12 @@ test("a night is ready for Ash's best-review pick once every member has written 
   assert.equal(b.reviewed, 1);
   assert.equal(status.some((s) => s.night.id === "d"), false, "upcoming nights are left out");
   assert.equal(status[0].night.id, "c", "newest first");
+});
+
+test("a picked film joins Memories only once its night has started", () => {
+  const start = new Date(nights[3].date).getTime();
+  assert.equal(hasHappened(nights[0], start), true);
+  assert.equal(hasHappened(nights[3], start - 1), false);
+  assert.equal(hasHappened(nights[3], start), true);
+  assert.equal(hasHappened({ ...nights[3], movie: null }, start), false);
 });

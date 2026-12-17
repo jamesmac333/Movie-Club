@@ -23,7 +23,8 @@ export default function GapBadge({ size = "md", className = "" }: { size?: keyof
 // Pins the badge to the bottom-right of a profile photo
 export function WithGapBadge({ show, size = "md", children }: { show: boolean; size?: keyof typeof SIZES; children: React.ReactNode }) {
   return (
-    <span className="relative inline-flex shrink-0">
+    // h-fit stops a taller flex row stretching this box and dragging the badge off the photo
+    <span className="relative inline-flex h-fit shrink-0">
       {children}
       {show && (
         <>
