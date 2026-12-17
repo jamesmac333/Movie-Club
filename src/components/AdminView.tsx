@@ -1,7 +1,8 @@
 import React, { useState } from "react";
-import { CalendarClock, ChevronDown, Disc3, Mail, ShieldCheck, Users } from "lucide-react";
+import { CalendarClock, ChevronDown, Disc3, Mail, ShieldCheck, Ticket, Users } from "lucide-react";
 import ThemeAdminPanel from "./ThemeAdminPanel.tsx";
 import { MovieNight, NightOverview, NightPush, Review, User } from "../types.ts";
+import GuestPasses from "./GuestPasses.tsx";
 import OverviewForm from "./OverviewForm.tsx";
 import GapTracker from "./GapTracker.tsx";
 import BestReviewPicks from "./BestReviewPicks.tsx";
@@ -152,6 +153,10 @@ export default function AdminView({ currentUser, nights, reviews, overviews, mem
 
       <Fold id="admin-themes" title="Themes" subtitle="The wheel, the theme list and members' suggestions" badge={suggestionsWaiting ? `${suggestionsWaiting} new` : undefined} icon={Disc3}>
         <ThemeAdminPanel nights={nights} onOpenWheel={onOpenWheel} onChanged={onThemesChanged} refreshKey={themesRefreshKey} />
+      </Fold>
+
+      <Fold id="admin-guests" title="Guests" subtitle="Invite a friend for one film night" icon={Ticket}>
+        <GuestPasses nights={nights} />
       </Fold>
 
       <Fold id="admin-members" title="Members" subtitle="Photos, password resets and backups" icon={Users}>

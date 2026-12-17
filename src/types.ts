@@ -102,6 +102,8 @@ export interface Review {
   isStarred?: boolean;
   // Emoji to the usernames who left it
   reactions?: Record<string, string[]>;
+  // Written on a guest pass: shown with the others, but left out of scores and stats
+  guestId?: string;
 }
 
 export interface NightOverview {
@@ -133,6 +135,8 @@ export interface User {
   avatarUrl?: string;
   // Worked out in the app: has filled in every night lost in the data loss
   hasGapBadge?: boolean;
+  // A friend here on a guest pass, not a member
+  guest?: { nightId: string };
 }
 
 export interface EdmRecipient {

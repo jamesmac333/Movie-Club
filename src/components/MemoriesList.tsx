@@ -22,6 +22,7 @@ const fmt = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
 // The recap, photo and reviews live on the film page that a row opens.
 export default function MemoriesList({ nights, reviews, sealedNightIds, overviews, currentUser, onOpenFilm }: MemoriesListProps) {
   const [filter, setFilter] = useState<Filter>("All");
+  const canReview = (nightId: string) => !currentUser.guest || currentUser.guest.nightId === nightId;
   const thisYear = new Date().getFullYear();
 
   const films = nights
@@ -43,7 +44,7 @@ export default function MemoriesList({ nights, reviews, sealedNightIds, overview
   const matches: Record<Filter, typeof films> = {
     All: films,
     Photos: films.filter((f) => f.hasPhoto),
-    "To review": films.filter((f) => !f.mine)
+    "To review": films.filter((f) => !f.mine && canReview(f.night.id))
   };
   const shown = matches[filter];
 
@@ -52,7 +53,7 @@ export default function MemoriesList({ nights, reviews, sealedNightIds, overview
       <h1 className="text-4xl sm:text-5xl font-serif text-zinc-50">Memories</h1>
 
       <div role="group" aria-label="Show" className="flex flex-wrap gap-2">
-        {FILTERS.map((f) => (
+        {FILTERS.filter((f) => f !== "To review" || !currentUser.guest).map((f) => (
           <button
             key={f}
             type="button"
@@ -88,6 +89,8 @@ export default function MemoriesList({ nights, reviews, sealedNightIds, overview
                       <span>You <span className="font-semibold text-amber-500">{fmt(mine.rating)}★</span></span>
                       {club !== null && <span>Club <span className="font-semibold text-zinc-100">{club.toFixed(1)}★</span></span>}
                     </span>
+                  ) : !canReview(night.id) ? (
+                    club !== null && <span className="text-sm text-zinc-400">Club <span className="font-semibold text-zinc-100">{club.toFixed(1)}★</span></span>
                   ) : (
                     <span className="paper self-start mt-0.5 rounded-lg px-2.5 py-0.5 text-sm font-semibold">{readDraft(draftIdFor(currentUser.username, night.id)) ? "Finish your review" : "Add your review"}</span>
                   )}

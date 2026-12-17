@@ -1,6 +1,7 @@
 import crypto from "crypto";
 import type { Request, Response, NextFunction } from "express";
 import { readDb } from "./db.ts";
+import { activeGuest, guestName, guestRefusal, GUEST_PREFIX, GuestRecord } from "./guests.ts";
 
 // --- Login attempt limits ---
 // After too many wrong passwords for one account (or from one address) within the window,
@@ -96,6 +97,8 @@ export interface AuthUser {
   username: string;
   name: string;
   isAdmin: boolean;
+  // Set for someone on a guest pass
+  guest?: GuestRecord;
 }
 
 declare global {
@@ -114,7 +117,7 @@ export function isAdminUser(user?: AuthUser): boolean {
 
 // Routes anyone may call without signing in
 const PUBLIC_ROUTES: Array<[string, RegExp]> = [
-  ["POST", /^\/api\/auth\/login$/],
+  ["POST", /^\/api\/auth\/(login|guest)$/],
   ["GET", /^\/api\/users$/],
   ["GET", /^\/api\/users\/[^/]+\/avatar$/],
   ["GET", /^\/api\/nights$/],
@@ -138,7 +141,12 @@ export function authenticate(req: Request, res: Response, next: NextFunction) {
   const token = header?.startsWith("Bearer ") ? header.slice(7) : undefined;
   const username = token ? readToken(token) : null;
 
-  if (username) {
+  if (username?.startsWith(GUEST_PREFIX)) {
+    const guest = activeGuest(username);
+    // Checked on every request, so access stops the moment a pass ends or is cancelled
+    if (guest) req.authUser = { username, name: guestName(guest.name!), isAdmin: false, guest };
+    else if (!/^\/api\/auth\/(login|guest)$/.test(req.path)) return res.status(401).json({ error: "Your guest pass has ended. Thanks for coming to Movie Club.", code: "AUTH_REQUIRED" });
+  } else if (username) {
     const dbUser = readDb().users.find((u) => u.username.toLowerCase() === username.toLowerCase());
     if (dbUser) {
       req.authUser = { username: dbUser.username, name: dbUser.name, isAdmin: !!dbUser.isAdmin };
@@ -154,6 +162,11 @@ export function authenticate(req: Request, res: Response, next: NextFunction) {
 
   if (ADMIN_ROUTES.some((pattern) => pattern.test(req.path)) && !isAdminUser(req.authUser)) {
     return res.status(403).json({ error: "Unauthorized. Admins only." });
+  }
+
+  if (req.authUser.guest) {
+    const refusal = guestRefusal(req.authUser.guest, req);
+    if (refusal) return res.status(403).json({ error: refusal });
   }
 
   const me = req.authUser;

@@ -26,7 +26,7 @@ export default function JustWatchedCard({ nights, reviews, users, currentUser, o
     // Appears once the film has finished, so it doesn't ask for a review mid-screening
     .filter((n) => n.movie && n.status !== "skipped" && new Date(n.date).getTime() + (n.movie.runtime || 120) * 60000 <= now && now - new Date(n.date).getTime() < REVIEW_WINDOW_DAYS * 86400000)
     .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())[0];
-  if (!night) return null;
+  if (!night || (currentUser.guest && currentUser.guest.nightId !== night.id)) return null;
 
   const nightReviews = reviews.filter((r) => r.movieNightId === night.id);
   if (nightReviews.some((r) => r.user === currentUser.name)) return null;
@@ -34,7 +34,7 @@ export default function JustWatchedCard({ nights, reviews, users, currentUser, o
   const reviewers = nightReviews
     .map((r) => users.find((u) => u.name === r.user))
     .filter((u): u is User => !!u);
-  const toGo = Math.max(0, users.length - nightReviews.length);
+  const toGo = Math.max(0, users.length - nightReviews.filter((r) => !r.guestId).length);
   const firstNames = reviewers.map((u) => u.name.split(" ")[0]);
   const date = new Date(night.date).toLocaleDateString("en-NZ", { weekday: "short", day: "numeric", month: "short" });
   const hostFirstName = night.selector.split(" ")[0];

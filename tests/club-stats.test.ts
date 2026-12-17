@@ -140,3 +140,10 @@ test("the next club night is the soonest still to come, and stays next while it'
   assert.equal(nextClubNight(upcoming, at("2026-11-20T11:00:00Z"))?.id, "y");
   assert.equal(nextClubNight(upcoming, at("2027-01-01T00:00:00Z")), undefined);
 });
+
+test("a guest's rating is listed but doesn't change the club score", () => {
+  const r = filmRatings([...reviews, { movieNightId: "a", user: "Sam", rating: 0.5, guestId: "guest-1" }], "a");
+  assert.equal(r.ratings.length, 4);
+  assert.equal(r.average, 3);
+  assert.equal(r.split?.likedLeast.user, "Tom Sakai");
+});
